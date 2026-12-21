@@ -1,23 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useLocation } from "wouter";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useLang } from "../contexts/LanguageContext";
-import { useAuth } from "../_core/hooks/useAuth";
 import { api } from "../lib/api";
-import { NAV_GROUPS } from "../lib/navigation";
+import HomeNavbar from "../components/HomeNavbar";
 
-/**
- * MUWAKABA — Home Page
- * Design: KAFD Night Hero + Dark overlay + Service cards
- * Font: Noto Naskh Arabic (headings) + Cairo (body)
- */
 
-const LOGO_URL_DEFAULT = "https://d2xsxph8kpxj0f.cloudfront.net/310519663364198732/2vuJLs9j7vTiL4E4emfRJ8/muwakaba_logo_v2-SCNMsUQ2s4hs6UtaXq88Y7.webp";
 const KAFD_URL = "/assets/kafd_night_6f66018b.jpg";
-const VISION_URL = "/assets/vision2030_transparent_777ae1b1.png";
 const EMBLEM_URL = "/assets/vision2030_emblem_a5da2341.png";
 
-// Icons and accent colors — always served from frontend (JSX cannot be serialized)
 import { type ReactNode } from "react";
 const SERVICE_ACCENTS: Record<string, string> = {
   training: "var(--accent)",
@@ -70,10 +61,6 @@ const SERVICE_ICONS: Record<string, ReactNode> = {
 export default function Home() {
   const [, navigate] = useLocation();
   const { t, lang, dir } = useLang();
-  const { user, loading, logout } = useAuth();
-  const { data: siteConfig } = api.config.getAll.useQuery();
-  const LOGO_URL = siteConfig?.logo_url ?? LOGO_URL_DEFAULT;
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const { data: homeServicesData } = api.home.getAll.useQuery();
   const rawServices = useMemo(() => (homeServicesData as any) ?? [], [homeServicesData]);
@@ -100,14 +87,11 @@ export default function Home() {
         color: "var(--foreground)",
       }}
     >
-      {/* ══════════════════════════════════════════
-          HERO — KAFD Night Background
-      ══════════════════════════════════════════ */}
+
       <section
         className="relative overflow-hidden"
         style={{ minHeight: "100vh", display: "flex", flexDirection: "column", paddingTop: "4.5rem" }}
       >
-        {/* Background image */}
         <div
           className="absolute inset-0"
           style={{
@@ -117,7 +101,6 @@ export default function Home() {
             backgroundRepeat: "no-repeat",
           }}
         />
-        {/* Dark gradient overlay — kept dark in both themes so white text stays readable, blends into page at the bottom */}
         <div
           className="absolute inset-0"
           style={{
@@ -125,148 +108,8 @@ export default function Home() {
           }}
         />
 
-        {/* Navbar */}
-        <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-5 lg:px-12 py-4 lg:py-6">
-          <div className="flex items-center gap-2">
-            <img src={LOGO_URL} alt="مواكبة" className="w-9 h-9 object-contain rounded-xl" />
-            <span style={{ fontFamily: "'Noto Naskh Arabic', serif", fontWeight: 900, fontSize: "1rem", color: "white" }}>
-              {t("مواكبة", "Muwakaba")}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 lg:gap-3">
-            {/* Hamburger menu */}
-            <button
-              onClick={() => setMenuOpen(!menuOpen)}
-              className="flex items-center justify-center w-9 h-9 rounded-lg transition-all"
-              style={{ background: "oklch(1 0 0 / 0.08)", color: "white", border: "1px solid oklch(1 0 0 / 0.2)" }}
-            >
-              <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                {menuOpen ? (
-                  <>
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                    <line x1="6" y1="18" x2="18" y2="6" />
-                  </>
-                ) : (
-                  <>
-                    <line x1="4" y1="7" x2="20" y2="7" />
-                    <line x1="4" y1="12" x2="20" y2="12" />
-                    <line x1="4" y1="17" x2="20" y2="17" />
-                  </>
-                )}
-              </svg>
-            </button>
-            {loading ? null : user ? (
-              <>
-                <button
-                  onClick={() => navigate("/account")}
-                  className="hidden lg:inline-flex items-center gap-1 px-2 lg:px-3 py-1.5 rounded-lg text-[10px] lg:text-xs font-semibold transition-all"
-                  style={{ background: "oklch(1 0 0 / 0.06)", color: "var(--muted-foreground)", border: "1px solid oklch(1 0 0 / 0.12)" }}
-                >
-                  {user.name || user.email}
-                </button>
-                <button
-                  onClick={() => navigate("/my-dashboard")}
-                  className="flex items-center gap-1 px-2 lg:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-                  style={{ background: "color-mix(in oklch, var(--primary) 25%, transparent)", color: "white", border: "1px solid color-mix(in oklch, var(--primary) 40%, transparent)" }}
-                >
-                  <span className="hidden lg:inline">{t("لوحتي", "Dashboard")}</span>
-                  <span className="lg:hidden">📊</span>
-                </button>
-                <button
-                  onClick={() => logout()}
-                  className="text-[10px] lg:text-xs font-semibold px-2 lg:px-3 py-1.5 rounded-lg transition-all"
-                  style={{ background: "oklch(1 0 0 / 0.08)", color: "var(--muted-foreground)", border: "1px solid oklch(1 0 0 / 0.15)" }}
-                >
-                  {t("خروج", "Logout")}
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => navigate("/login")}
-                  className="text-[10px] lg:text-xs font-semibold px-2 lg:px-3 py-1.5 rounded-lg transition-all"
-                  style={{ background: "oklch(1 0 0 / 0.08)", color: "white", border: "1px solid oklch(1 0 0 / 0.2)" }}
-                >
-                  {t("دخول", "Login")}
-                </button>
-                <button
-                  onClick={() => navigate("/register")}
-                  className="text-[10px] lg:text-xs font-semibold px-2 lg:px-3 py-1.5 rounded-lg transition-all"
-                  style={{ background: "color-mix(in oklch, var(--primary) 30%, transparent)", color: "white", border: "1px solid color-mix(in oklch, var(--primary) 40%, transparent)" }}
-                >
-                  {t("تسجيل", "Register")}
-                </button>
-              </>
-            )}
-            <img src={VISION_URL} alt="رؤية 2030" className="h-6 lg:h-7 w-auto" style={{ opacity: 0.9 }} />
-          </div>
-        </nav>
+        <HomeNavbar />
 
-        {/* Hamburger dropdown menu */}
-        <AnimatePresence>
-          {menuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25, ease: "easeInOut" }}
-              className="fixed z-50 mx-5 lg:mx-12 mt-2 rounded-2xl overflow-hidden left-0 right-0"
-              style={{
-                top: "4.5rem",
-                background: "oklch(0.10 0.025 290 / 0.92)",
-                backdropFilter: "blur(16px)",
-                border: "1px solid oklch(1 0 0 / 0.1)",
-              }}
-            >
-              {/* Close button */}
-              <div className="flex justify-end p-3">
-                <button
-                  onClick={() => setMenuOpen(false)}
-                  className="w-8 h-8 flex items-center justify-center rounded-full transition-all hover:bg-white/10"
-                  style={{ color: "rgba(255,255,255,0.6)" }}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                    <line x1="6" y1="18" x2="18" y2="6" />
-                  </svg>
-                </button>
-              </div>
-
-              {/* Groups grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-0 px-4 pb-5">
-                {NAV_GROUPS.map((group) => (
-                  <div key={group.titleEn} className="p-3">
-                    <h3
-                      className="text-[11px] font-bold mb-2.5 pb-1.5"
-                      style={{
-                        color: "var(--accent)",
-                        fontFamily: "'Cairo', sans-serif",
-                        borderBottom: "1px solid oklch(1 0 0 / 0.08)",
-                      }}
-                    >
-                      {t(group.titleAr, group.titleEn)}
-                    </h3>
-                    <div className="flex flex-col gap-0.5">
-                      {group.items.map((item) => (
-                        <a
-                          key={item.path}
-                          href={item.path}
-                          onClick={() => setMenuOpen(false)}
-                          className="text-start text-[11px] py-1 px-2 rounded-md transition-all hover:bg-white/10 block"
-                          style={{ color: "rgba(255,255,255,0.75)", fontFamily: "'Cairo', sans-serif", textDecoration: "none" }}
-                        >
-                          {t(item.labelAr, item.labelEn)}
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Hero Content */}
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-5 pb-20 lg:pb-32">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
@@ -334,10 +177,6 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
-
-      {/* ══════════════════════════════════════════
-          SERVICES — Cards Grid
-      ══════════════════════════════════════════ */}
       <section className="py-14 px-5">
         <div className="max-w-7xl mx-auto">
           <motion.div
@@ -390,7 +229,6 @@ export default function Home() {
                 }}
                 whileTap={{ scale: 0.97 }}
               >
-                {/* ── Top accent bar ── */}
                 <div
                   style={{
                     height: "4px",
@@ -400,10 +238,7 @@ export default function Home() {
                   }}
                 />
 
-                {/* ── Card body ── */}
                 <div className="flex flex-col gap-2.5 p-3.5 flex-1">
-
-                  {/* Badge */}
                   {service.badge && (
                     <span
                       className="absolute text-[9px] font-bold px-1.5 py-0.5 rounded-full"
@@ -419,9 +254,8 @@ export default function Home() {
                     </span>
                   )}
 
-                  {/* Icon container — square with tinted bg */}
                   <div
-                    className="w-11 h-11 rounded-xl flex items-center justify-center p-2 flex-shrink-0"
+                    className="w-11 h-11 rounded-xl flex items-center justify-center p-2 shrink-0"
                     style={{
                       background: `${service.accent}18`,
                       border: `1px solid ${service.accent}35`,
@@ -430,7 +264,6 @@ export default function Home() {
                     {service.icon}
                   </div>
 
-                  {/* Text */}
                   <div className="flex-1">
                     <p
                       className="text-[9px] font-bold mb-0.5 tracking-wide"
@@ -447,14 +280,13 @@ export default function Home() {
                     >
                       {service.label}
                     </h3>
-                    <p className="text-[10px] leading-snug" style={{ color: "var(--muted-foreground)" }}>
+                    <p className="text-xs leading-snug" style={{ color: "var(--muted-foreground)" }}>
                       {service.desc}
                     </p>
                   </div>
 
-                  {/* Bottom accent line — always visible, subtle */}
                   <div
-                    className="h-[2px] rounded-full mt-auto"
+                    className="h-0.5 rounded-full mt-auto"
                     style={{
                       background: `linear-gradient(to ${dir === "rtl" ? "left" : "right"}, ${service.accent}80, ${service.accent}20, transparent)`,
                     }}
@@ -465,10 +297,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* ══════════════════════════════════════════
-          FOOTER
-      ══════════════════════════════════════════ */}
       <footer
         className="py-8 px-5 text-center"
         style={{

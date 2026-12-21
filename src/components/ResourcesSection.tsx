@@ -2,14 +2,6 @@ import { FileText, ExternalLink, BookOpen, Scale, Building2, Stethoscope, Wrench
 import { useState, useMemo } from "react";
 import { api } from "../lib/api";
 
-/**
- * MUWAKABA - Resources Section
- * Design: Pure Black + White, smaller fonts
- * قرارات التوطين 2020-2026 + برنامج نطاقات المحدث + قناة تلقرام
- */
-
-// قرارات التوطين من 2020 إلى 2026
-
 const years = ["2026", "2025", "2024", "2023", "2022", "2021", "2020"];
 
 const ICON_MAP: Record<string, typeof FileText> = {
@@ -33,7 +25,6 @@ const ICON_MAP: Record<string, typeof FileText> = {
   "تقنية": FileText,
 };
 
-// ملفات قناة تلقرام
 const telegramResources = [
   {
     icon: GraduationCap,
@@ -93,7 +84,7 @@ export default function ResourcesSection() {
   return (
     <section id="resources" className="py-16 relative overflow-hidden">
       <div className="absolute inset-0 bg-[#0D0D0D]" />
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+      <div className="absolute top-0 left-0 right-0 h-px bg-linear-to-r from-transparent via-white/20 to-transparent" />
 
       <div className="relative z-10 max-w-4xl mx-auto px-4">
 
@@ -142,7 +133,7 @@ export default function ResourcesSection() {
               className="glass-card p-4 hover:border-white/20 transition-all duration-300 group hover:-translate-y-0.5 block border border-white/8"
             >
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-white/8 border border-white/10 mt-0.5">
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-white/8 border border-white/10 mt-0.5">
                   <Icon size={17} className="text-white/60" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -150,7 +141,7 @@ export default function ResourcesSection() {
                     <h3 className="text-white font-bold text-xs leading-relaxed group-hover:text-white/80 transition-colors" style={{ fontFamily: 'Tajawal, sans-serif' }}>
                       {title}
                     </h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/70 border border-white/15 flex-shrink-0" style={{ fontFamily: 'Cairo, sans-serif' }}>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/70 border border-white/15 shrink-0" style={{ fontFamily: 'Cairo, sans-serif' }}>
                       {badge}
                     </span>
                   </div>
@@ -187,7 +178,7 @@ export default function ResourcesSection() {
         {/* نطاقات 2026 المحدث */}
         <div className="mb-8 p-5 rounded-xl border border-white/15 bg-white/5">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
               <Scale size={15} className="text-white/70" />
             </div>
             <div>
@@ -250,7 +241,7 @@ export default function ResourcesSection() {
                 className="glass-card p-4 hover:border-white/20 transition-all duration-300 group hover:-translate-y-0.5 block border border-white/8"
               >
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-white/8 border border-white/10">
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-white/8 border border-white/10">
                     <Icon size={15} className="text-white/60" />
                   </div>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/50 border border-white/15" style={{ fontFamily: 'Cairo, sans-serif' }}>
@@ -293,7 +284,7 @@ export default function ResourcesSection() {
         {/* Notice */}
         <div className="p-4 rounded-xl border border-white/10 bg-white/5">
           <div className="flex items-start gap-2">
-            <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5">
               <FileText size={11} className="text-white/50" />
             </div>
             <div>

@@ -5,12 +5,6 @@ import { ArrowRight, Calculator, Info, TrendingUp, CheckCircle, XCircle, Chevron
 import { useLang } from "../contexts/LanguageContext";
 import { api } from "../lib/api";
 
-/**
- * MUWAKABA — Calculator Page
- * Design: Dark background + Lavender/Khuzami accent
- * Font: Noto Naskh Arabic (headings) + Cairo (body)
- */
-
 const LOGO_URL_DEFAULT = "https://d2xsxph8kpxj0f.cloudfront.net/310519663364198732/2vuJLs9j7vTiL4E4emfRJ8/muwakaba_logo_v2-SCNMsUQ2s4hs6UtaXq88Y7.webp";
 
 interface ProfessionJob {
@@ -53,14 +47,9 @@ function getNitaqatBand(percentage: number, required: number | null): NitaqatRes
   return { percentage, band: "مخالف", bandColor: "var(--danger)", description: `أقل من النسبة المطلوبة (${required}%) بفارق ${Math.abs(diff).toFixed(1)}%`, icon: <XCircle size={16} />, recommendation: "منشأتك مخالفة. يجب اتخاذ إجراءات عاجلة. تواصل مع جزاء البقمي للمساعدة." };
 }
 
-// جدول الأنشطة الاقتصادية من دليل نطاقات المطور 2026
-// القيم الثابتة من الدليل الإجرائي لبرنامج نطاقات المطور 2026 (قرار 182495)
-// المعادلة: ص = م × ln(س) + ث  حيث س = إجمالي الموظفين (ln = اللوغاريتم الطبيعي)
-// القيم المستخدمة هي قيم عام 2026 - متطابقة مع حاسبة الوزارة الرسمية
 
 function calcNitaqatBand(pct: number, totalEmp: number, activity: any) {
-  // المعادلة: ص = م × ln(س) + ث  (اللوغاريتم الطبيعي كما تستخدمه حاسبة الوزارة الرسمية)
-  const logS = Math.log(totalEmp); // اللوغاريتم الطبيعي (ln) - متطابق مع حاسبة الوزارة
+  const logS = Math.log(totalEmp);
   const thresholds = {
     low: activity.m.low * logS + activity.th.low,
     mid: activity.m.mid * logS + activity.th.mid,
@@ -108,7 +97,7 @@ function RecruitmentBalanceCalculator({ activities2026 }: { activities2026: any[
     const s = parseFloat(totalEmp);
     const sa = parseFloat(saudiEmp);
     if (!s || s <= 0 || sa < 0 || sa > s) return;
-    const logS = Math.log(s); // الدليل الإجرائي الرسمي يستخدم اللوغاريتم الطبيعي (ln)
+    const logS = Math.log(s);
     const threshold = selectedActivity.m[targetBand] * logS + selectedActivity.th[targetBand];
     const requiredSaudi = Math.ceil((threshold / 100) * s);
     const maxNonSaudi = Math.floor(s - requiredSaudi);
@@ -133,7 +122,7 @@ function RecruitmentBalanceCalculator({ activities2026 }: { activities2026: any[
   return (
     <div className="rounded-2xl p-5" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
       <div className="flex items-center gap-2 mb-4">
-        <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "var(--primary)" }}>
+        <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--primary)" }}>
           <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4 text-primary-foreground">
             <circle cx="6" cy="5" r="2.5" stroke="currentColor" strokeWidth="1.4" />
             <circle cx="11" cy="5" r="2.5" stroke="currentColor" strokeWidth="1.4" />
@@ -227,7 +216,7 @@ function RecruitmentBalanceCalculator({ activities2026 }: { activities2026: any[
           <div className="rounded-xl p-3" style={{ background: "var(--secondary)", border: `1px solid ${"var(--border)"}` }}>
             {result.mustHireSaudi > 0 ? (
               <div className="flex items-start gap-2">
-                <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--warning)" }}>
+                <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4 shrink-0 mt-0.5" style={{ color: "var(--warning)" }}>
                   <path d="M8 2L14 14H2L8 2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
                   <path d="M8 7v3M8 11.5v.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
                 </svg>
@@ -238,7 +227,7 @@ function RecruitmentBalanceCalculator({ activities2026 }: { activities2026: any[
               </div>
             ) : (
               <div className="flex items-start gap-2">
-                <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--success)" }}>
+                <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4 shrink-0 mt-0.5" style={{ color: "var(--success)" }}>
                   <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.4" />
                   <path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -273,7 +262,7 @@ function NitaqatMutawarCalculator({ activities2026 }: { activities2026: any[] })
   return (
     <div className="rounded-2xl p-5" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
       <div className="flex items-center gap-2 mb-4">
-        <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "var(--primary)" }}>
+        <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--primary)" }}>
           <Scale size={14} className="text-primary-foreground" />
         </div>
         <div>
@@ -340,7 +329,7 @@ function NitaqatMutawarCalculator({ activities2026 }: { activities2026: any[] })
       {nitaqatResult && (
         <div className="mt-4 p-4 rounded-xl border" style={{ borderColor: `${nitaqatResult.bandColor}40`, background: `${nitaqatResult.bandColor}10` }}>
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: `${nitaqatResult.bandColor}20` }}>
+            <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${nitaqatResult.bandColor}20` }}>
               <span className="font-black text-base" style={{ color: nitaqatResult.bandColor, fontFamily: "'Cairo', sans-serif" }}>{nitaqatResult.percentage.toFixed(1)}%</span>
             </div>
             <div>
@@ -402,7 +391,6 @@ export default function CalculatorPage() {
   const [, navigate] = useLocation();
   const { t, lang, dir, toggleLang } = useLang();
 
-  // ── Fetch data from DB ──
   const { data: siteConfig   } = api.config.getAll.useQuery();
   const LOGO_URL = siteConfig?.logo_url ?? LOGO_URL_DEFAULT;
   const { data: calculatorData, isLoading: isCalcLoading } = api.calculator.getAll.useQuery();
@@ -552,7 +540,7 @@ export default function CalculatorPage() {
                     <p className="text-base" style={{ fontFamily: "'Cairo', sans-serif", color: "var(--muted-foreground)" }}>أمثلة: {selectedProfession?.examples}</p>
                     {selectedProfession?.minWage && (
                       <div className="mt-1.5 flex items-center gap-1.5 pt-1.5" style={{ borderTop: `1px solid ${"var(--border)"}` }}>
-                        <svg viewBox="0 0 16 16" fill="none" className="w-3 h-3 flex-shrink-0" style={{ color: "var(--warning)" }}>
+                        <svg viewBox="0 0 16 16" fill="none" className="w-3 h-3 shrink-0" style={{ color: "var(--warning)" }}>
                           <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.4"/>
                           <path d="M8 5v3l2 1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
                         </svg>
@@ -632,7 +620,7 @@ export default function CalculatorPage() {
               {result && (
                 <div className="mt-4 p-4 rounded-xl border lg:mt-0" style={{ borderColor: `${result.bandColor}35`, background: `${result.bandColor}08` }}>
                   <div className="flex items-start gap-3 mb-3">
-                    <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: `${result.bandColor}20`, color: result.bandColor }}>
+                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${result.bandColor}20`, color: result.bandColor }}>
                       {result.icon}
                     </div>
                     <div className="flex-1">
@@ -670,7 +658,7 @@ export default function CalculatorPage() {
                           const isNext = !isPast && selectedProfession?.phases!.filter((p: { date: string }) => new Date(p.date) <= now).length === idx;
                           return (
                             <div key={idx} className="flex items-center gap-2">
-                              <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: isPast ? "var(--primary)" : isNext ? "var(--warning-strong)" : "var(--muted-foreground)" }} />
+                              <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: isPast ? "var(--primary)" : isNext ? "var(--warning-strong)" : "var(--muted-foreground)" }} />
                               <div className="flex-1 flex items-center justify-between">
                                 <span className="text-base" style={{ fontFamily: "'Cairo', sans-serif", color: isPast ? "var(--muted-foreground)" : isNext ? "var(--warning-strong)" : "var(--muted-foreground)" }}>{phase.label}</span>
                                 <span className="text-base font-bold" style={{ fontFamily: "'Cairo', sans-serif", color: isPast ? "var(--primary)" : isNext ? "var(--warning-strong)" : "var(--muted-foreground)" }}>{phase.rate}%</span>

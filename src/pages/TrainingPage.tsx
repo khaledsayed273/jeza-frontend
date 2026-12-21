@@ -4,11 +4,6 @@ import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLang } from "../contexts/LanguageContext";
 
-/**
- * MUWAKABA — Training Disclosure Page
- * Design: Dark/Light adaptive + Lavender accent
- * Sections: 1) Training Decisions, 2) Cooperative Training Calculator 2%, 3) Trainee Request Form
- */
 
 const LOGO_URL_DEFAULT = "https://d2xsxph8kpxj0f.cloudfront.net/310519663364198732/2vuJLs9j7vTiL4E4emfRJ8/muwakaba_logo_v2-SCNMsUQ2s4hs6UtaXq88Y7.webp";
 const VISION_URL = "/assets/vision2030_transparent_777ae1b1.png";
@@ -29,7 +24,6 @@ function getColors(_isDark: boolean) {
   };
 }
 
-// ─── Training Decisions Section ────────────────────────────────────────────
 function TrainingDecisions({ LAV, lang, t, decisions }: { LAV: ReturnType<typeof getColors>; lang: string; t: (ar: string, en: string) => string; decisions: Array<{ num: string; ar: string; en: string }> }) {
 
   return (
@@ -51,7 +45,7 @@ function TrainingDecisions({ LAV, lang, t, decisions }: { LAV: ReturnType<typeof
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: Number(d.num) * 0.08 }}
         >
-          <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-black"
+          <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-black"
             style={{ background: `${LAV.primary}20`, color: LAV.primary }}>
             {d.num}
           </div>
@@ -61,7 +55,6 @@ function TrainingDecisions({ LAV, lang, t, decisions }: { LAV: ReturnType<typeof
         </motion.div>
       ))}
 
-      {/* Conditions summary */}
       <div className="rounded-xl p-4 mt-2" style={{ background: `${LAV.gold}10`, border: `1px solid ${LAV.gold}30` }}>
         <p className="text-[10px] font-black mb-2" style={{ fontFamily: "'Cairo', sans-serif", color: LAV.gold }}>
           {t("⚡ الشروط الأساسية للتطبيق", "⚡ Key Application Conditions")}
@@ -74,7 +67,7 @@ function TrainingDecisions({ LAV, lang, t, decisions }: { LAV: ReturnType<typeof
             t("شهادة خبرة للمتدرب عند الانتهاء", "Experience certificate upon completion"),
           ].map((c, i) => (
             <div key={i} className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: LAV.gold }} />
+              <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: LAV.gold }} />
               <p className="text-[10px]" style={{ fontFamily: "'Cairo', sans-serif", color: LAV.muted }}>{c}</p>
             </div>
           ))}
@@ -84,7 +77,6 @@ function TrainingDecisions({ LAV, lang, t, decisions }: { LAV: ReturnType<typeof
   );
 }
 
-// ─── Training Calculator Section ───────────────────────────────────────────
 function TrainingCalculator({ LAV, lang, t, dir }: { LAV: ReturnType<typeof getColors>; lang: string; t: (ar: string, en: string) => string; dir: string }) {
   const [totalWorkers, setTotalWorkers] = useState("");
   const [currentTrainees, setCurrentTrainees] = useState("");
@@ -116,7 +108,6 @@ function TrainingCalculator({ LAV, lang, t, dir }: { LAV: ReturnType<typeof getC
   return (
     <div className="space-y-4">
       <div className="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
-        {/* عمود الإدخالات */}
         <div className="space-y-4">
           <div className="rounded-xl p-4" style={{ background: `${LAV.teal}15`, border: `1px solid ${LAV.teal}30` }}>
             <p className="text-xs font-semibold" style={{ fontFamily: "'Cairo', sans-serif", color: LAV.teal }}>
@@ -176,8 +167,7 @@ function TrainingCalculator({ LAV, lang, t, dir }: { LAV: ReturnType<typeof getC
               {t("احسب الآن", "Calculate Now")}
             </button>
           </div>
-        </div>{/* نهاية عمود الإدخالات */}
-        {/* عمود النتائج */}
+        </div>
         <div className="space-y-4">
       <AnimatePresence>
         {result && (
@@ -232,25 +222,21 @@ function TrainingCalculator({ LAV, lang, t, dir }: { LAV: ReturnType<typeof getC
           </motion.div>
         )}
       </AnimatePresence>
-        </div>{/* نهاية عمود النتائج */}
-      </div>{/* نهاية lg:grid */}
+        </div>
+      </div>
     </div>
   );
 }
 
-// ─── Trainee Request Form Section ──────────────────────────────────────────
 function TraineeRequestForm({ LAV, lang, t, dir, sectors }: { LAV: ReturnType<typeof getColors>; lang: string; t: (ar: string, en: string) => string; dir: string; sectors: Array<{ ar: string; en: string }> }) {
   const [requestType, setRequestType] = useState<"" | "individual" | "company">("");
   const [form, setForm] = useState({
-    // Common
     name: "",
     phone: "",
     email: "",
-    // Individual
     university: "",
     major: "",
     semester: "",
-    // Company
     companyName: "",
     sector: "",
     workersCount: "",
@@ -331,7 +317,6 @@ function TraineeRequestForm({ LAV, lang, t, dir, sectors }: { LAV: ReturnType<ty
   }
   return (
     <div className="space-y-4">
-      {/* Request type selector */}
       <div className="rounded-xl p-4" style={{ background: `${LAV.primary}10`, border: `1px solid ${LAV.primary}30` }}>
         <p className="text-xs font-bold mb-3 text-center" style={{ fontFamily: "'Cairo', sans-serif", color: LAV.text }}>
           {t("ما نوع طلبك؟", "What is your request type?")}
@@ -373,14 +358,12 @@ function TraineeRequestForm({ LAV, lang, t, dir, sectors }: { LAV: ReturnType<ty
         </div>
       </div>
 
-      {/* Form fields - only show after type selection */}
       {requestType !== "" && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className="space-y-3"
         >
-          {/* Common fields */}
           <div>
             <label className="block text-[10px] font-semibold mb-1.5" style={{ fontFamily: "'Cairo', sans-serif", color: LAV.muted }}>
               {t("* الاسم الكامل", "* Full Name")}
@@ -403,7 +386,6 @@ function TraineeRequestForm({ LAV, lang, t, dir, sectors }: { LAV: ReturnType<ty
               placeholder="example@email.com" style={{ ...inputStyle, direction: "ltr", textAlign: "center" }} />
           </div>
 
-          {/* Individual fields */}
           {requestType === "individual" && (
             <>
               <div>
@@ -430,7 +412,6 @@ function TraineeRequestForm({ LAV, lang, t, dir, sectors }: { LAV: ReturnType<ty
             </>
           )}
 
-          {/* Company fields */}
           {requestType === "company" && (
             <>
               <div>
@@ -494,7 +475,6 @@ function TraineeRequestForm({ LAV, lang, t, dir, sectors }: { LAV: ReturnType<ty
             </>
           )}
 
-          {/* Submit button */}
           <motion.button
             onClick={handleSubmit}
             disabled={!form.name || !form.phone || sending}
@@ -516,7 +496,6 @@ function TraineeRequestForm({ LAV, lang, t, dir, sectors }: { LAV: ReturnType<ty
   );
 }
 
-// ─── Disclosure Decision Section ───────────────────────────────────────────
 function DisclosureDecision({ LAV, lang, t, points }: { LAV: ReturnType<typeof getColors>; lang: string; t: (ar: string, en: string) => string; points: Array<{ num: string; titleAr: string; titleEn: string; textAr: string; textEn: string }> }) {
   return (
     <div className="space-y-4">
@@ -538,7 +517,7 @@ function DisclosureDecision({ LAV, lang, t, points }: { LAV: ReturnType<typeof g
           transition={{ delay: Number(p.num) * 0.08 }}
         >
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-black"
+            <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[10px] font-black"
               style={{ background: `${LAV.gold}20`, color: LAV.gold }}>
               {p.num}
             </div>
@@ -551,7 +530,6 @@ function DisclosureDecision({ LAV, lang, t, points }: { LAV: ReturnType<typeof g
           </p>
         </motion.div>
       ))}
-      {/* Penalties table */}
       <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${LAV.border}` }}>
         <div className="p-3 text-center text-[10px] font-black" style={{ background: `${LAV.primary}20`, color: LAV.primary, fontFamily: "'Cairo', sans-serif" }}>
           {t("جدول الغرامات", "Penalties Table")}
@@ -577,7 +555,6 @@ function DisclosureDecision({ LAV, lang, t, points }: { LAV: ReturnType<typeof g
   );
 }
 
-// ─── Main Page ──────────────────────────────────────────────────────────────
 export default function TrainingPage() {
   const [, navigate] = useLocation();
   const { t, lang, dir, toggleLang } = useLang();
@@ -637,7 +614,6 @@ export default function TrainingPage() {
 
   return (
     <div className="flex flex-col" dir={dir} style={{ background: LAV.bg, minHeight: "calc(100vh - 80px)" }}>
-      {/* Top bar */}
       <nav className="fixed top-0 left-0 right-0 z-50 backdrop-blur-md border-b" style={{ background: `${LAV.bg}f0`, borderColor: LAV.border }}>
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
           <button
@@ -668,10 +644,9 @@ export default function TrainingPage() {
       </nav>
 
       <main className="max-w-5xl mx-auto w-full px-5 pt-20 pb-16">
-        {/* Header */}
         <motion.div className="mb-6" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
               style={{ background: `${LAV.teal}20`, border: `1px solid ${LAV.teal}40`, color: LAV.teal }}>
               <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
                 <path d="M12 2L2 7l10 5 10-5-10-5z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -689,7 +664,6 @@ export default function TrainingPage() {
           </div>
         </motion.div>
 
-        {/* Tabs */}
         <div className="flex gap-1.5 mb-5 p-1 rounded-xl" style={{ background: LAV.card, border: `1px solid ${LAV.border}` }}>
           {tabs.map(tab => (
             <button
@@ -708,7 +682,6 @@ export default function TrainingPage() {
           ))}
         </div>
 
-        {/* Tab Content */}
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}

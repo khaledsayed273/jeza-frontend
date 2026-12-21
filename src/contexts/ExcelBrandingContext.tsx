@@ -1,16 +1,8 @@
-/**
- * ExcelBrandingContext
- * يحفظ بيانات الشركة (لوغو + اسم + معلومات اتصال) في localStorage
- * ويوفرها لجميع الحاسبات عند تصدير Excel
- */
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 
 export interface ExcelBranding {
-  /** base64 data URL للوغو */
   logoBase64: string | null;
-  /** اسم الشركة */
   companyName: string;
-  /** معلومات الاتصال (اختياري) */
   contactInfo: string;
 }
 
@@ -46,7 +38,6 @@ export function ExcelBrandingProvider({ children }: { children: React.ReactNode 
     return defaultBranding;
   });
 
-  // حفظ تلقائي عند أي تغيير
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(branding));

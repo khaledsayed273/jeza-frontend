@@ -25,13 +25,10 @@ import {
 } from "docx";
 import ServiceRating from "../components/ServiceRating";
 
-// ─── Lavender palette (fixed for all departments) ────────────────────────────
-// Main lavender: #7C5CBF  Light lavender: #E8E0F5  Lighter: #F3EFF9
 const LAVENDER = "7C5CBF";
 const LAVENDER_LIGHT = "D4C8EC";
 const LAVENDER_BORDER = "C4B5E0";
 
-// ─── UI accent colors (light theme) ──────────────────────────────────────────
 const deptCssColors: Record<string, { bg: string; accent: string; light: string }> = {
   finance:    { bg: "oklch(0.50 0.22 250)", accent: "oklch(0.40 0.22 250)", light: "oklch(0.96 0.04 250)" },
   sales:      { bg: "oklch(0.50 0.22 145)", accent: "oklch(0.40 0.22 145)", light: "oklch(0.96 0.04 145)" },
@@ -45,9 +42,7 @@ const deptCssColors: Record<string, { bg: string; accent: string; light: string 
   operations: { bg: "oklch(0.50 0.20 45)",  accent: "oklch(0.40 0.20 45)",  light: "oklch(0.97 0.04 45)"  },
 };
 
-// ─── Word Export — matches the PDF template exactly ──────────────────────────
 async function exportToWord(job: JobDescription) {
-  // Helper: standard cell borders
   const cellBorders = {
     top: { style: BorderStyle.SINGLE, size: 4, color: LAVENDER_BORDER },
     bottom: { style: BorderStyle.SINGLE, size: 4, color: LAVENDER_BORDER },
@@ -55,7 +50,6 @@ async function exportToWord(job: JobDescription) {
     right: { style: BorderStyle.SINGLE, size: 4, color: LAVENDER_BORDER },
   };
 
-  // Helper: label cell (right column — narrow, lavender background)
   const labelCell = (text: string) =>
     new TableCell({
       width: { size: 18, type: WidthType.PERCENTAGE },
@@ -71,7 +65,6 @@ async function exportToWord(job: JobDescription) {
       ],
     });
 
-  // Helper: value cell (left columns — white background)
   const valueCell = (text: string, widthPct = 82, bold = false) =>
     new TableCell({
       width: { size: widthPct, type: WidthType.PERCENTAGE },
@@ -87,7 +80,6 @@ async function exportToWord(job: JobDescription) {
       ],
     });
 
-  // Helper: bullet item inside a cell paragraph
   const bulletPara = (text: string) =>
     new Paragraph({
       children: [
@@ -98,7 +90,6 @@ async function exportToWord(job: JobDescription) {
       spacing: { after: 60 },
     });
 
-  // ── Title banner row (full-width lavender) ──
   const titleBannerTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
@@ -121,7 +112,6 @@ async function exportToWord(job: JobDescription) {
     ],
   });
 
-  // ── Job title info row: label | Arabic title | English title ──
   const titleInfoTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
@@ -175,7 +165,6 @@ async function exportToWord(job: JobDescription) {
     ],
   });
 
-  // ── Objective row ──
   const objectiveTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
@@ -188,7 +177,6 @@ async function exportToWord(job: JobDescription) {
     ],
   });
 
-  // ── Responsibilities row ──
   const responsibilitiesTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
@@ -207,7 +195,6 @@ async function exportToWord(job: JobDescription) {
     ],
   });
 
-  // ── Qualifications + skills row ──
   const allQuals = [
     ...job.qualifications,
     ...job.skills.map((s) => s),
@@ -230,7 +217,6 @@ async function exportToWord(job: JobDescription) {
     ],
   });
 
-  // ── Signature row ──
   const signatureTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
@@ -268,7 +254,6 @@ async function exportToWord(job: JobDescription) {
           page: { margin: { top: 1000, bottom: 1000, left: 900, right: 900 } },
         },
         children: [
-          // Decorative top-right header area (simple text placeholder)
           new Paragraph({
             children: [
               new TextRun({ text: "منصة مواكبة للموارد البشرية", size: 18, color: LAVENDER, bold: true, font: "Arial" }),
@@ -276,22 +261,16 @@ async function exportToWord(job: JobDescription) {
             alignment: AlignmentType.LEFT,
             spacing: { before: 0, after: 200 },
           }),
-          // Title banner
           titleBannerTable,
           new Paragraph({ text: "", spacing: { after: 0 } }),
-          // Job title info
           titleInfoTable,
           new Paragraph({ text: "", spacing: { after: 0 } }),
-          // Objective
           objectiveTable,
           new Paragraph({ text: "", spacing: { after: 0 } }),
-          // Responsibilities
           responsibilitiesTable,
           new Paragraph({ text: "", spacing: { after: 0 } }),
-          // Qualifications
           qualificationsTable,
           new Paragraph({ text: "", spacing: { after: 0 } }),
-          // Signature
           signatureTable,
         ],
       },
@@ -309,7 +288,6 @@ async function exportToWord(job: JobDescription) {
   URL.revokeObjectURL(url);
 }
 
-// ─── Empty job template ───────────────────────────────────────────────────────
 function emptyJob(): JobDescription {
   return {
     id: `custom-${Date.now()}`,
@@ -327,7 +305,6 @@ function emptyJob(): JobDescription {
   };
 }
 
-// ─── CRUD Modal ───────────────────────────────────────────────────────────────
 interface CrudModalProps {
   mode: "add" | "edit";
   job: JobDescription;
@@ -402,7 +379,6 @@ function CrudModal({ mode, job: initialJob, onSave, onClose, departments }: Crud
         boxShadow: "0 20px 60px oklch(0 0 0 / 0.25)",
         direction: "rtl",
       }}>
-        {/* Modal Header */}
         <div style={{
           padding: "1.2rem 1.5rem",
           borderBottom: "1px solid var(--border)",
@@ -424,10 +400,7 @@ function CrudModal({ mode, job: initialJob, onSave, onClose, departments }: Crud
           >×</button>
         </div>
 
-        {/* Form Body */}
         <div style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
-
-          {/* Row: title + titleEn */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.8rem" }}>
             <div>
               <label style={labelStyle}>المسمى الوظيفي (عربي) *</label>
@@ -610,7 +583,6 @@ function CrudModal({ mode, job: initialJob, onSave, onClose, departments }: Crud
   );
 }
 
-// ─── Main Component ───────────────────────────────────────────────────────────
 export default function JobDescriptionsPage() {
   const [, navigate] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
@@ -618,17 +590,14 @@ export default function JobDescriptionsPage() {
   const [selectedJob, setSelectedJob] = useState<JobDescription | null>(null);
   const [exportingId, setExportingId] = useState<string | null>(null);
 
-  // Local custom jobs (CRUD)
   const [customJobs, setCustomJobs] = useState<JobDescription[]>([]);
   const [crudModal, setCrudModal] = useState<{ mode: "add" | "edit"; job: JobDescription } | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
-  // ── DB data ──
   const { data: jdData } = api.jobDescriptions.getAll.useQuery();
   const departments: Department[] = (jdData as any)?.departments ?? [];
   const staticJobDescriptions: JobDescription[] = (jdData as any)?.jobs ?? [];
 
-  // All jobs = DB + custom
   const allJobs = useMemo(() => [...staticJobDescriptions, ...customJobs], [staticJobDescriptions, customJobs]);
 
   const filteredJobs = useMemo(() => {
@@ -668,7 +637,6 @@ export default function JobDescriptionsPage() {
       setCustomJobs((prev) => [job, ...prev]);
     } else {
       setCustomJobs((prev) => prev.map((j) => (j.id === job.id ? job : j)));
-      // Update static jobs in view if editing one
       if (selectedJob?.id === job.id) setSelectedJob(job);
     }
     setCrudModal(null);
@@ -680,7 +648,6 @@ export default function JobDescriptionsPage() {
     setDeleteConfirm(null);
   };
 
-  // Light theme colors
   const C = {
     bg: "var(--card)",
     pageBg: "var(--card)",
@@ -706,7 +673,6 @@ export default function JobDescriptionsPage() {
   return (
     <div dir="rtl" style={{ minHeight: "100vh", background: C.pageBg, color: C.text, fontFamily: F }}>
 
-      {/* ── Header ── */}
       <div style={{
         background: C.headerBg,
         borderBottom: `1px solid ${C.border}`,
@@ -714,7 +680,6 @@ export default function JobDescriptionsPage() {
         boxShadow: "0 1px 4px oklch(0 0 0 / 0.06)",
       }}>
         <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-          {/* Back */}
           <button
             onClick={() => navigate("/")}
             style={{
@@ -913,12 +878,9 @@ export default function JobDescriptionsPage() {
                     transition: "all 0.2s",
                   }}
                 >
-                  {/* Top color bar */}
                   <div style={{ height: "3px", background: `linear-gradient(to left, ${css.bg}, ${css.accent})` }} />
 
-                  {/* Card body */}
                   <div style={{ padding: "0.9rem 1rem 0.75rem" }}>
-                    {/* Title row */}
                     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "0.5rem" }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{

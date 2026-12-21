@@ -2,11 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLang } from "../contexts/LanguageContext";
-import { useTheme } from "../contexts/ThemeContext";
 
-// ─────────────────────────────────────────────
-// Design tokens
-// ─────────────────────────────────────────────
 const TEAL = "oklch(0.52 0.18 195)";
 const TEAL_DIM = "oklch(0.52 0.18 195 / 0.12)";
 const TEAL_BORDER = "oklch(0.52 0.18 195 / 0.35)";
@@ -59,7 +55,6 @@ export default function ProbationPage() {
     fontFamily: "'Cairo', sans-serif",
   };
 
-  // ── State ──
   const [probDays, setProbDays] = useState("");
   const [probStart, setProbStart] = useState("");
   const [probEidDays, setProbEidDays] = useState("");
@@ -107,7 +102,6 @@ export default function ProbationPage() {
     setResult(null); setErrors({});
   }
 
-  // ── مكوّن بطاقة التاريخ ──
   const DateCard = ({ label, date, accent = false }: { label: string; date: Date; accent?: boolean }) => (
     <div
       className="rounded-2xl p-4"
@@ -141,9 +135,6 @@ export default function ProbationPage() {
   return (
     <div dir={dir} style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Cairo', sans-serif" }}>
 
-      {/* ══════════════════════════════════════════
-          HEADER — sticky top bar
-      ══════════════════════════════════════════ */}
       <div
         className="sticky top-0 z-20 flex items-center justify-between px-5 py-3.5"
         style={{ background: "var(--background)", borderBottom: `1px solid ${"var(--border)"}`, backdropFilter: "blur(12px)" }}
@@ -174,9 +165,6 @@ export default function ProbationPage() {
         </div>
       </div>
 
-      {/* ══════════════════════════════════════════
-          HERO BANNER — desktop only
-      ══════════════════════════════════════════ */}
       <div
         className="hidden lg:block px-8 py-8"
         style={{ background: `linear-gradient(135deg, oklch(0.52 0.18 195 / 0.08) 0%, oklch(0.52 0.18 195 / 0.02) 100%)`, borderBottom: `1px solid ${TEAL_BORDER}` }}
@@ -193,8 +181,7 @@ export default function ProbationPage() {
               )}
             </p>
           </div>
-          {/* بطاقة إحصائية صغيرة */}
-          <div className="flex gap-4 flex-shrink-0">
+          <div className="flex gap-4 shrink-0">
             {[
               { label: t("الحد الأقصى", "Max Duration"), value: "180", unit: t("يوم", "days") },
               { label: t("أنواع الإجازات", "Leave Types"), value: "3", unit: t("أنواع", "types") },
@@ -209,12 +196,8 @@ export default function ProbationPage() {
         </div>
       </div>
 
-      {/* ══════════════════════════════════════════
-          MAIN CONTENT — two-column on desktop, single on mobile
-      ══════════════════════════════════════════ */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-        {/* ── تنبيه قانوني ── */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -222,7 +205,7 @@ export default function ProbationPage() {
           className="rounded-2xl p-4 mb-6 flex items-start gap-3"
           style={{ background: TEAL_DIM, border: `1px solid ${TEAL_BORDER}` }}
         >
-          <div className="w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center mt-0.5" style={{ background: "oklch(0.52 0.18 195 / 0.20)" }}>
+          <div className="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center mt-0.5" style={{ background: "oklch(0.52 0.18 195 / 0.20)" }}>
             <svg viewBox="0 0 24 24" fill="none" className="w-3.5 h-3.5" stroke={TEAL} strokeWidth={2}>
               <circle cx="12" cy="12" r="10" />
               <path d="M12 8v4M12 16h.01" strokeLinecap="round" />
@@ -241,12 +224,7 @@ export default function ProbationPage() {
           </div>
         </motion.div>
 
-        {/* ── تخطيط ثنائي العمود ── */}
         <div className="lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start">
-
-          {/* ════════════════════════════
-              العمود الأيسر — نموذج الإدخال
-          ════════════════════════════ */}
           <motion.div
             initial={{ opacity: 0, x: dir === "rtl" ? 20 : -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -254,7 +232,6 @@ export default function ProbationPage() {
           >
             <div className="rounded-3xl p-6 mb-5 lg:mb-0" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
 
-              {/* عنوان القسم */}
               <div className="flex items-center gap-2 mb-6">
                 <div className="w-1 h-6 rounded-full" style={{ background: TEAL }} />
                 <h2 className="text-base font-black" style={{ color: "var(--foreground)" }}>
@@ -262,9 +239,7 @@ export default function ProbationPage() {
                 </h2>
               </div>
 
-              {/* ── الصف الأول: أيام + تاريخ ── */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-                {/* عدد الأيام */}
                 <div>
                   <label style={labelStyle}>
                     {t("عدد أيام فترة التجربة", "Probation Days")}
@@ -280,7 +255,6 @@ export default function ProbationPage() {
                   <p className="text-[10px] mt-1" style={{ color: "var(--muted-foreground)" }}>
                     {t("الحد الأقصى 180 يوم", "Max 180 days")}
                   </p>
-                  {/* أمثلة سريعة */}
                   <div className="flex gap-1.5 mt-2 flex-wrap">
                     {["60", "90", "180"].map(d => (
                       <button
@@ -295,7 +269,6 @@ export default function ProbationPage() {
                   </div>
                 </div>
 
-                {/* تاريخ البداية */}
                 <div>
                   <label style={labelStyle}>
                     {t("تاريخ بداية العمل", "Start Date")}
@@ -320,7 +293,6 @@ export default function ProbationPage() {
                 </div>
               </div>
 
-              {/* ── فاصل الإجازات ── */}
               <div className="flex items-center gap-3 my-5">
                 <div className="flex-1 h-px" style={{ background: "var(--border)" }} />
                 <span className="text-[10px] font-bold px-2 whitespace-nowrap" style={{ color: "var(--muted-foreground)" }}>
@@ -329,9 +301,7 @@ export default function ProbationPage() {
                 <div className="flex-1 h-px" style={{ background: "var(--border)" }} />
               </div>
 
-              {/* ── الإجازات الثلاث ── */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-                {/* العيدان */}
                 <div>
                   <label style={labelStyle}>
                     <span className="flex items-center gap-1">
@@ -351,7 +321,6 @@ export default function ProbationPage() {
                   </p>
                 </div>
 
-                {/* المرضية */}
                 <div>
                   <label style={labelStyle}>
                     <span className="flex items-center gap-1">
@@ -371,7 +340,6 @@ export default function ProbationPage() {
                   </p>
                 </div>
 
-                {/* الوطنية */}
                 <div>
                   <label style={labelStyle}>
                     <span className="flex items-center gap-1">
@@ -392,7 +360,6 @@ export default function ProbationPage() {
                 </div>
               </div>
 
-              {/* ── أزرار الحساب ── */}
               <div className="flex gap-3">
                 <button
                   onClick={handleCalculate}
@@ -411,10 +378,6 @@ export default function ProbationPage() {
               </div>
             </div>
           </motion.div>
-
-          {/* ════════════════════════════
-              العمود الأيمن — النتائج
-          ════════════════════════════ */}
           <div id="prob-result">
             <AnimatePresence mode="wait">
               {result ? (
@@ -426,13 +389,12 @@ export default function ProbationPage() {
                   transition={{ duration: 0.4 }}
                   className="space-y-4"
                 >
-                  {/* تنبيه التقليص إلى 180 */}
                   {result.cappedAt180 && (
                     <div
                       className="rounded-2xl p-4 flex items-start gap-3"
                       style={{ background: "oklch(0.65 0.20 55 / 0.12)", border: "1px solid oklch(0.65 0.20 55 / 0.40)" }}
                     >
-                      <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 flex-shrink-0 mt-0.5" stroke="oklch(0.65 0.20 55)" strokeWidth={2}>
+                      <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 shrink-0 mt-0.5" stroke="oklch(0.65 0.20 55)" strokeWidth={2}>
                         <path d="M12 9v4M12 17h.01" strokeLinecap="round" />
                         <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
                       </svg>
@@ -445,7 +407,6 @@ export default function ProbationPage() {
                     </div>
                   )}
 
-                  {/* ── بطاقة تواريخ الانتهاء ── */}
                   <div className="rounded-3xl p-5" style={{ background: TEAL_DIM, border: `2px solid ${TEAL_BORDER}` }}>
                     <div className="flex items-center gap-2 mb-4">
                       <div className="w-1 h-5 rounded-full" style={{ background: TEAL }} />
@@ -454,13 +415,10 @@ export default function ProbationPage() {
                       </p>
                     </div>
 
-                    {/* بدون تمديد */}
                     <DateCard
                       label={t("بدون إجازات ممدِّدة", "Without extending leaves")}
                       date={result.endDateWithout}
                     />
-
-                    {/* بعد التمديد */}
                     {result.totalExtension > 0 && (
                       <div className="mt-3">
                         <DateCard
@@ -472,7 +430,6 @@ export default function ProbationPage() {
                     )}
                   </div>
 
-                  {/* ── تفصيل الحساب ── */}
                   <div className="rounded-3xl p-5" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
                     <div className="flex items-center gap-2 mb-4">
                       <div className="w-1 h-5 rounded-full" style={{ background: "var(--muted-foreground)" }} />
@@ -482,7 +439,6 @@ export default function ProbationPage() {
                     </div>
 
                     <div className="space-y-2">
-                      {/* تاريخ البداية */}
                       <div className="py-2.5 px-3 rounded-xl" style={{ background: "var(--secondary)" }}>
                         <div className="flex justify-between items-center">
                           <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{t("تاريخ بداية العمل", "Start Date")}</span>
@@ -495,13 +451,11 @@ export default function ProbationPage() {
                         </div>
                       </div>
 
-                      {/* أيام التجربة */}
                       <div className="flex justify-between items-center py-2.5 px-3 rounded-xl" style={{ background: "var(--secondary)" }}>
                         <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{t("أيام فترة التجربة", "Probation Days")}</span>
                         <span className="text-sm font-bold" style={{ color: TEAL }}>{result.totalProbDays} {t("يوم", "days")}</span>
                       </div>
 
-                      {/* الإجازات الممدِّدة */}
                       {result.eidDays > 0 && (
                         <div className="flex justify-between items-center py-2.5 px-3 rounded-xl" style={{ background: "var(--secondary)" }}>
                           <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>🕌 {t("أيام العيدين (ممدِّدة)", "Eid Holidays (extending)")}</span>
@@ -521,7 +475,6 @@ export default function ProbationPage() {
                         </div>
                       )}
 
-                      {/* إجمالي التمديد */}
                       {result.totalExtension > 0 && (
                         <div
                           className="flex justify-between items-center py-2.5 px-3 rounded-xl"
@@ -532,7 +485,6 @@ export default function ProbationPage() {
                         </div>
                       )}
 
-                      {/* إجمالي المدة الكلية */}
                       {result.totalExtension > 0 && (
                         <div
                           className="flex justify-between items-center py-2.5 px-3 rounded-xl"
@@ -546,7 +498,6 @@ export default function ProbationPage() {
                       )}
                     </div>
 
-                    {/* ملاحظة قانونية */}
                     <div className="mt-4 p-3 rounded-xl" style={{ background: TEAL_DIM, border: `1px solid ${TEAL_BORDER}` }}>
                       <p className="text-[10px] leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
                         {t(
@@ -558,13 +509,12 @@ export default function ProbationPage() {
                   </div>
                 </motion.div>
               ) : (
-                /* حالة الانتظار — placeholder للكمبيوتر */
                 <motion.div
                   key="placeholder"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="hidden lg:flex flex-col items-center justify-center h-full min-h-[400px] rounded-3xl"
+                  className="hidden lg:flex flex-col items-center justify-center h-full min-h-100 rounded-3xl"
                   style={{ background: "var(--secondary)", border: `2px dashed ${"var(--border)"}` }}
                 >
                   <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: TEAL_DIM }}>
@@ -584,8 +534,7 @@ export default function ProbationPage() {
               )}
             </AnimatePresence>
           </div>
-
-        </div>{/* end grid */}
+        </div>
       </div>
 
       <div className="h-12" />

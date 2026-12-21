@@ -2,11 +2,9 @@ import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { ArrowRight, Download, TrendingDown, TrendingUp, AlertTriangle, CheckCircle, Info } from "lucide-react";
 import { useLang } from "../contexts/LanguageContext";
-import { useTheme } from "../contexts/ThemeContext";
 import { api } from "@/lib/api";
 import * as XLSX from "xlsx";
 
-// ── Palette ──────────────────────────────────────────────────────────────────
 const C = {
   bg: "var(--background)",
   card: "var(--background)",
@@ -30,24 +28,19 @@ function fmtD(n: number, d = 2) {
 }
 function num(v: string) { return parseFloat(v) || 0; }
 
-// ── Benchmark Data ────────────────────────────────────────────────────────────
-// معدلات الدوران العالمية السنوية حسب القطاع (%)
-
-// معدلات الدوران حسب الوظيفة (%)
 
 const MONTHS_AR = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 const MONTHS_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 interface MonthRow {
-  leavers: string;  // عدد المغادرين
-  avgEmp: string;   // متوسط الموظفين
+  leavers: string;
+  avgEmp: string;
 }
 
 function emptyRows(): MonthRow[] {
   return Array.from({ length: 12 }, () => ({ leavers: "", avgEmp: "" }));
 }
 
-// ── Recommendations ───────────────────────────────────────────────────────────
 function getRecommendations(annualRate: number, benchmark: number, sector: string, job: string, lang: "ar" | "en"): string[] {
   const isAr = lang === "ar";
   const recs: string[] = [];
@@ -59,19 +52,16 @@ function getRecommendations(annualRate: number, benchmark: number, sector: strin
     return recs;
   }
 
-  // توصيات عامة
   recs.push(isAr ? "أجرِ مقابلات الخروج (Exit Interviews) لكل موظف مغادر لفهم الأسباب الحقيقية" : "Conduct exit interviews for every departing employee to understand root causes");
   recs.push(isAr ? "راجع هيكل الرواتب والمزايا مقارنةً بالسوق كل 6 أشهر" : "Review salary and benefits structure vs market every 6 months");
   recs.push(isAr ? "طبّق برنامج onboarding منظماً للموظفين الجدد لمدة 90 يوماً" : "Implement a structured 90-day onboarding program for new hires");
 
-  // توصيات حسب المعدل
   if (annualRate > benchmark * 1.5) {
     recs.push(isAr ? "معدلك مرتفع جداً — ابدأ بمراجعة فورية لبيئة العمل وأسلوب الإدارة" : "Your rate is very high — start with an immediate review of work environment and management style");
     recs.push(isAr ? "طبّق استبيانات رضا الموظفين (Pulse Surveys) شهرياً" : "Implement monthly employee satisfaction pulse surveys");
     recs.push(isAr ? "راجع أحمال العمل وتوزيع المهام لتجنب الإرهاق الوظيفي" : "Review workloads and task distribution to avoid burnout");
   }
 
-  // توصيات حسب القطاع
   if (sector === "retail" || sector === "hospitality") {
     recs.push(isAr ? "فعّل برامج التقدير والمكافآت الفورية لتحفيز الموظفين الميدانيين" : "Activate instant recognition and reward programs for frontline staff");
     recs.push(isAr ? "وفّر مرونة في الجداول الزمنية وخيارات الورديات" : "Provide schedule flexibility and shift options");
@@ -85,7 +75,6 @@ function getRecommendations(annualRate: number, benchmark: number, sector: strin
     recs.push(isAr ? "وفّر دعماً نفسياً وبرامج إدارة الإجهاد للعاملين في الرعاية" : "Provide psychological support and stress management programs for care workers");
   }
 
-  // توصيات حسب الوظيفة
   if (job === "sales" || job === "customer_svc") {
     recs.push(isAr ? "طوّر هيكل العمولات والحوافز ليكون أكثر تنافسية وشفافية" : "Develop a more competitive and transparent commission and incentive structure");
     recs.push(isAr ? "وفّر مسارات واضحة للترقي من المبيعات إلى الإدارة" : "Provide clear career paths from sales to management");
@@ -97,14 +86,12 @@ function getRecommendations(annualRate: number, benchmark: number, sector: strin
     recs.push(isAr ? "راجع صلاحيات القيادة وتفويض السلطة لرفع الرضا الوظيفي" : "Review leadership authority and delegation to improve job satisfaction");
   }
 
-  // توصيات استراتيجية
   recs.push(isAr ? "طوّر برنامج مسار وظيفي واضح (Career Path) لكل مستوى وظيفي" : "Develop a clear career path program for each job level");
   recs.push(isAr ? "فعّل برنامج الإرشاد والتوجيه (Mentoring) بين الموظفين القدامى والجدد" : "Activate a mentoring program between senior and new employees");
 
   return recs.slice(0, 7);
 }
 
-// ── Main Component ────────────────────────────────────────────────────────────
 export default function TurnoverRatePage() {
   const [, navigate] = useLocation();
   const { t, lang } = useLang();
@@ -122,7 +109,6 @@ export default function TurnoverRatePage() {
   const [orgName, setOrgName] = useState("");
   const [rows, setRows] = useState<MonthRow[]>(emptyRows());
 
-  // ── Calculations ──────────────────────────────────────────────────────────
   const monthlyData = useMemo(() => {
     return rows.map((r, i) => {
       const leavers = num(r.leavers);
@@ -171,7 +157,6 @@ export default function TurnoverRatePage() {
     [annualRate, combinedBench, sector, job, isAr]
   );
 
-  // ── Helpers ───────────────────────────────────────────────────────────────
   function updateRow(i: number, field: keyof MonthRow, val: string) {
     setRows(prev => prev.map((r, idx) => idx === i ? { ...r, [field]: val } : r));
   }
@@ -180,14 +165,12 @@ export default function TurnoverRatePage() {
     setRows(emptyRows());
   }
 
-  // ── Export Excel ──────────────────────────────────────────────────────────
   function exportExcel() {
     const wb = XLSX.utils.book_new();
     const monthNames = isAr ? MONTHS_AR : MONTHS_EN;
     const sectorLabel = isAr ? sectorBench?.ar : sectorBench?.en;
     const jobLabel = isAr ? jobBench?.ar : jobBench?.en;
 
-    // ── Sheet 1: الجدول الشهري ──
     const monthlyRows: (string | number)[][] = [
       [isAr ? "حاسبة معدل دوران الموظفين — مواكبة للموارد البشرية" : "Employee Turnover Rate Calculator — Muwakaba HR"],
       [],
@@ -233,7 +216,6 @@ export default function TurnoverRatePage() {
     ws1["!cols"] = [{ wch: 16 }, { wch: 20 }, { wch: 18 }, { wch: 22 }, { wch: 22 }];
     XLSX.utils.book_append_sheet(wb, ws1, isAr ? "الجدول الشهري" : "Monthly Data");
 
-    // ── Sheet 2: الملخص والمقارنة ──
     const summaryRows: (string | number)[][] = [
       [isAr ? "ملخص معدل الدوران السنوي" : "Annual Turnover Rate Summary"],
       [],
@@ -261,7 +243,6 @@ export default function TurnoverRatePage() {
     ws2["!cols"] = [{ wch: 30 }, { wch: 30 }];
     XLSX.utils.book_append_sheet(wb, ws2, isAr ? "الملخص والمقارنة" : "Summary & Comparison");
 
-    // ── Sheet 3: التوصيات ──
     const recRows: (string | number)[][] = [
       [isAr ? "توصيات تقليل معدل الدوران" : "Turnover Reduction Recommendations"],
       [],
@@ -277,12 +258,10 @@ export default function TurnoverRatePage() {
     XLSX.writeFile(wb, fileName);
   }
 
-  // ── Render ─────────────────────────────────────────────────────────────────
   const monthNames = isAr ? MONTHS_AR : MONTHS_EN;
 
   return (
     <div dir={isAr ? "rtl" : "ltr"} style={{ minHeight: "100vh", background: C.bg, color: C.text, fontFamily: F }}>
-      {/* ── Header ── */}
       <div style={{ background: C.card, borderBottom: `1px solid ${C.border}` }}>
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center gap-3">
           <button onClick={() => navigate("/")} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg transition-all hover:opacity-80" style={{ background: C.inner, color: C.sub }}>
@@ -305,11 +284,9 @@ export default function TurnoverRatePage() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 py-5 space-y-5">
-
-        {/* ── Formula Card ── */}
         <div className="rounded-xl p-4" style={{ background: `${C.primary}15`, border: `1px solid ${C.primary}40` }}>
           <div className="flex items-start gap-3">
-            <Info className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: C.primary }} />
+            <Info className="w-4 h-4 mt-0.5 shrink-0" style={{ color: C.primary }} />
             <div>
               <p className="text-xs font-bold mb-1" style={{ fontFamily: FS, color: C.primary }}>
                 {t("معادلة الحساب", "Calculation Formula")}
@@ -330,13 +307,11 @@ export default function TurnoverRatePage() {
           </div>
         </div>
 
-        {/* ── Settings Row ── */}
         <div className="rounded-xl p-4 space-y-3" style={{ background: C.card, border: `1px solid ${C.border}` }}>
           <p className="text-xs font-bold" style={{ fontFamily: FS, color: C.primary }}>
             {t("إعدادات الحاسبة", "Calculator Settings")}
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {/* اسم المنشأة */}
             <div>
               <label className="text-[10px] block mb-1" style={{ color: C.sub }}>{t("اسم المنشأة (اختياري)", "Organization (optional)")}</label>
               <input
@@ -347,7 +322,6 @@ export default function TurnoverRatePage() {
                 style={{ background: C.inner, border: `1px solid ${C.border}`, color: C.text, fontFamily: F }}
               />
             </div>
-            {/* السنة */}
             <div>
               <label className="text-[10px] block mb-1" style={{ color: C.sub }}>{t("السنة", "Year")}</label>
               <input
@@ -358,7 +332,6 @@ export default function TurnoverRatePage() {
                 style={{ background: C.inner, border: `1px solid ${C.border}`, color: C.text, fontFamily: F }}
               />
             </div>
-            {/* القطاع */}
             <div>
               <label className="text-[10px] block mb-1" style={{ color: C.sub }}>{t("القطاع", "Sector")}</label>
               <select
@@ -372,7 +345,6 @@ export default function TurnoverRatePage() {
                 ))}
               </select>
             </div>
-            {/* الوظيفة */}
             <div>
               <label className="text-[10px] block mb-1" style={{ color: C.sub }}>{t("الوظيفة / الفئة الوظيفية", "Job / Job Category")}</label>
               <select
@@ -389,7 +361,6 @@ export default function TurnoverRatePage() {
           </div>
         </div>
 
-        {/* ── Monthly Table ── */}
         <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${C.border}` }}>
           <div className="flex items-center justify-between px-4 py-3" style={{ background: C.card }}>
             <p className="text-xs font-bold" style={{ fontFamily: FS, color: C.text }}>
@@ -466,7 +437,6 @@ export default function TurnoverRatePage() {
                   );
                 })}
               </tbody>
-              {/* Totals Row */}
               <tfoot>
                 <tr style={{ background: C.card, borderTop: `2px solid ${C.border}` }}>
                   <td className="px-3 py-2 font-black text-xs" style={{ color: C.text, fontFamily: FS }}>{t("الإجمالي السنوي", "Annual Total")}</td>
@@ -486,22 +456,18 @@ export default function TurnoverRatePage() {
           </div>
         </div>
 
-        {/* ── Benchmark Comparison ── */}
         {annualRate > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* معدلك */}
             <div className="rounded-xl p-4 text-center" style={{ background: C.card, border: `2px solid ${statusColor}60` }}>
               <p className="text-[10px] mb-1" style={{ color: C.sub, fontFamily: F }}>{t("معدل دورانك السنوي", "Your Annual Turnover Rate")}</p>
               <p className="text-3xl font-black" style={{ color: statusColor, fontFamily: FS }}>{fmtD(annualRate)}%</p>
               <p className="text-[10px] mt-1 font-bold" style={{ color: statusColor }}>{statusLabel}</p>
             </div>
-            {/* معدل القطاع */}
             <div className="rounded-xl p-4 text-center" style={{ background: C.card, border: `1px solid ${C.border}` }}>
               <p className="text-[10px] mb-1" style={{ color: C.sub, fontFamily: F }}>{t("المعدل العالمي للقطاع", "Sector Global Benchmark")}</p>
               <p className="text-3xl font-black" style={{ color: C.cyan, fontFamily: FS }}>{sectorAnnual}%</p>
               <p className="text-[10px] mt-1" style={{ color: C.sub }}>{isAr ? sectorBench?.ar : sectorBench?.en}</p>
             </div>
-            {/* معدل الوظيفة */}
             <div className="rounded-xl p-4 text-center" style={{ background: C.card, border: `1px solid ${C.border}` }}>
               <p className="text-[10px] mb-1" style={{ color: C.sub, fontFamily: F }}>{t("المعدل العالمي للوظيفة", "Job Global Benchmark")}</p>
               <p className="text-3xl font-black" style={{ color: C.amber, fontFamily: FS }}>{jobAnnual}%</p>
@@ -510,10 +476,9 @@ export default function TurnoverRatePage() {
           </div>
         )}
 
-        {/* ── Sector Description ── */}
         <div className="rounded-xl p-4" style={{ background: C.card, border: `1px solid ${C.border}` }}>
           <div className="flex items-start gap-3">
-            <Info className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: C.cyan }} />
+            <Info className="w-4 h-4 mt-0.5 shrink-0" style={{ color: C.cyan }} />
             <div>
               <p className="text-xs font-bold mb-1" style={{ color: C.cyan, fontFamily: FS }}>
                 {t("عن قطاع", "About Sector:")} {isAr ? sectorBench?.ar : sectorBench?.en}
@@ -534,7 +499,6 @@ export default function TurnoverRatePage() {
           </div>
         </div>
 
-        {/* ── Recommendations ── */}
         {annualRate > 0 && (
           <div className="rounded-xl p-4 space-y-3" style={{ background: C.card, border: `1px solid ${C.border}` }}>
             <div className="flex items-center gap-2">
@@ -549,7 +513,7 @@ export default function TurnoverRatePage() {
             <div className="space-y-2">
               {recommendations.map((rec, i) => (
                 <div key={i} className="flex items-start gap-2 p-2 rounded-lg" style={{ background: C.inner }}>
-                  <span className="text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: `${C.primary}30`, color: C.primary }}>
+                  <span className="text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ background: `${C.primary}30`, color: C.primary }}>
                     {i + 1}
                   </span>
                   <p className="text-xs leading-relaxed" style={{ color: C.text }}>{rec}</p>
@@ -559,14 +523,12 @@ export default function TurnoverRatePage() {
           </div>
         )}
 
-        {/* ── Annual Summary Bar ── */}
         {annualRate > 0 && (
           <div className="rounded-xl p-4" style={{ background: C.card, border: `1px solid ${C.border}` }}>
             <p className="text-xs font-bold mb-3" style={{ fontFamily: FS, color: C.text }}>
               {t("مقارنة بصرية — معدلك مقابل المعدل العالمي", "Visual Comparison — Your Rate vs Global Benchmark")}
             </p>
             <div className="space-y-3">
-              {/* معدلك */}
               <div>
                 <div className="flex justify-between text-[10px] mb-1" style={{ color: C.sub }}>
                   <span>{t("معدل دورانك", "Your Rate")}</span>
@@ -576,7 +538,6 @@ export default function TurnoverRatePage() {
                   <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(annualRate / Math.max(annualRate, combinedBench * 1.5) * 100, 100)}%`, background: statusColor }} />
                 </div>
               </div>
-              {/* المعدل المرجعي */}
               <div>
                 <div className="flex justify-between text-[10px] mb-1" style={{ color: C.sub }}>
                   <span>{t("المعدل المرجعي المدمج", "Combined Benchmark")}</span>
@@ -587,7 +548,6 @@ export default function TurnoverRatePage() {
                 </div>
               </div>
             </div>
-            {/* Gap */}
             <div className="mt-3 flex items-center gap-2">
               {annualRate > combinedBench
                 ? <TrendingUp className="w-3.5 h-3.5" style={{ color: C.rose }} />
@@ -603,7 +563,6 @@ export default function TurnoverRatePage() {
           </div>
         )}
 
-        {/* ── Export Button (bottom) ── */}
         <div className="flex justify-center pb-4">
           <button onClick={exportExcel} className="flex items-center gap-2 text-sm px-6 py-3 rounded-xl font-bold transition-all hover:opacity-80" style={{ background: C.green, color: "white" }}>
             <Download className="w-4 h-4" />

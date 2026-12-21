@@ -22,7 +22,6 @@ const MONTHS_AR = ["يناير","فبراير","مارس","أبريل","مايو
 
 type MonthlyVals = Record<string, Record<number, number>>;
 
-// ─── CostSection (supports actual vs planned) ─────────────────────────────────
 function CostSection({ title, hint, color, items, values, onChange, plannedValues, onChangePlanned, showActualVsPlanned }: {
   title: string; hint: string; color: string;
   items: { id: string; label: string }[];
@@ -82,8 +81,8 @@ function CostSection({ title, hint, color, items, values, onChange, plannedValue
           {showActualVsPlanned && plannedValues && (
             <div className="px-4 py-2 flex items-center gap-3" style={{ background: `${color}10` }}>
               <span className="text-xs font-bold flex-1" style={{ fontFamily: F, color }}>إجمالي {title}</span>
-              <span className="text-xs font-bold w-[90px] text-center" style={{ fontFamily: FS, color: "var(--success)" }}>{fmt(total)}</span>
-              <span className="text-xs font-bold w-[90px] text-center" style={{ fontFamily: FS, color: "oklch(0.72 0.15 55)" }}>{fmt(plannedTotal)}</span>
+              <span className="text-xs font-bold w-22 text-center" style={{ fontFamily: FS, color: "var(--success)" }}>{fmt(total)}</span>
+              <span className="text-xs font-bold w-22 text-center" style={{ fontFamily: FS, color: "oklch(0.72 0.15 55)" }}>{fmt(plannedTotal)}</span>
               <span className="text-[10px] font-bold w-20 text-center" style={{ fontFamily: F, color: (total - plannedTotal) > 0 ? "oklch(0.60 0.20 15)" : "var(--success)" }}>
                 {total - plannedTotal > 0 ? `+${fmt(total - plannedTotal)}` : total - plannedTotal < 0 ? `-${fmt(Math.abs(total - plannedTotal))}` : "—"}
               </span>
@@ -95,7 +94,6 @@ function CostSection({ title, hint, color, items, values, onChange, plannedValue
   );
 }
 
-// ─── MonthlyBudgetSection ─────────────────────────────────────────────────────
 function MonthlyBudgetSection({ title, hint, color, items, monthlyVals, onChangeMonthly }: {
   title: string; hint: string; color: string;
   items: { id: string; label: string }[];
@@ -165,7 +163,6 @@ function MonthlyBudgetSection({ title, hint, color, items, monthlyVals, onChange
   );
 }
 
-// ─── HR Indicators ────────────────────────────────────────────────────────────
 function HRIndicators({ grandTotal, totalStrategic }: { grandTotal: number; totalStrategic: number }) {
   const [totalEmployees, setTotalEmployees] = useState(0);
   const [hrHeadcount, setHrHeadcount] = useState(0);
@@ -230,7 +227,6 @@ function HRIndicators({ grandTotal, totalStrategic }: { grandTotal: number; tota
   );
 }
 
-// ─── Year Comparison ──────────────────────────────────────────────────────────
 function YearComparison() {
   const YEAR = new Date().getFullYear();
   const [years, setYears] = useState([
@@ -378,7 +374,6 @@ function YearComparison() {
   );
 }
 
-// ─── Main ─────────────────────────────────────────────────────────────────────
 const LS_KEY = "hr_cost_data_v1";
 
 export default function HRCostPage() {
@@ -401,22 +396,18 @@ export default function HRCostPage() {
   const [showActualVsPlanned, setShowActualVsPlanned] = useState(false);
   const [savedMsg, setSavedMsg] = useState("");
 
-  // Monthly (single value per item)
   const [capitalVals, setCapitalVals] = useState<Record<string, number>>({});
   const [opexVals, setOpexVals] = useState<Record<string, number>>({});
   const [strategicVals, setStrategicVals] = useState<Record<string, number>>({});
 
-  // Planned values for actual vs planned
   const [capitalPlanned, setCapitalPlanned] = useState<Record<string, number>>({});
   const [opexPlanned, setOpexPlanned] = useState<Record<string, number>>({});
   const [strategicPlanned, setStrategicPlanned] = useState<Record<string, number>>({});
 
-  // Annual budget (per month per item)
   const [capitalMonthly, setCapitalMonthly] = useState<MonthlyVals>({});
   const [opexMonthly, setOpexMonthly] = useState<MonthlyVals>({});
   const [strategicMonthly, setStrategicMonthly] = useState<MonthlyVals>({});
 
-  // Load from localStorage on mount
   useEffect(() => {
     try {
       const saved = localStorage.getItem(LS_KEY);
@@ -548,7 +539,6 @@ export default function HRCostPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--card)" }}>
-      {/* Header */}
       <div className="sticky top-0 z-10 px-4 py-3 flex items-center gap-2"
         style={{ background: "var(--card)", borderBottom: `1px solid ${"var(--border)"}` }}>
         <button onClick={() => navigate("/")} className="p-1.5 rounded-lg"
@@ -566,7 +556,7 @@ export default function HRCostPage() {
             {t("رأسمالية + تشغيلية + استراتيجية", "Capital + Operational + Strategic")}
           </p>
         </div>
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {savedMsg && (
             <span className="text-[9px] font-bold hidden sm:inline" style={{ fontFamily: F, color: "var(--success)" }}>{savedMsg}</span>
           )}
@@ -591,7 +581,6 @@ export default function HRCostPage() {
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="px-4 pt-4 flex flex-wrap gap-2 max-w-3xl mx-auto">
         {[
           { key: "monthly" as const, label: "الموازنة الشهرية", icon: <BarChart3 size={12} /> },
@@ -615,7 +604,6 @@ export default function HRCostPage() {
       <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
         {tab === "monthly" ? (
           <>
-            {/* فعلي vs مخطط toggle */}
             <div className="flex items-center justify-between rounded-xl p-3" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
               <div>
                 <p className="text-xs font-bold" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>مقارنة فعلي vs مخطط</p>
@@ -628,7 +616,6 @@ export default function HRCostPage() {
               </button>
             </div>
 
-            {/* فعلي vs مخطط summary */}
             {showActualVsPlanned && grandTotalP > 0 && (
               <div className="rounded-xl p-4" style={{ background: `${"oklch(0.72 0.15 55)"}15`, border: `1px solid ${"oklch(0.72 0.15 55)"}40` }}>
                 <p className="text-xs font-bold mb-2" style={{ fontFamily: F, color: "oklch(0.72 0.15 55)" }}>ملخص فعلي مقابل مخطط</p>
@@ -654,7 +641,6 @@ export default function HRCostPage() {
               </div>
             )}
 
-            {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {[
                 { label: "الإجمالي الشهري", val: grandTotal, color: "var(--primary)" },
@@ -669,7 +655,6 @@ export default function HRCostPage() {
               ))}
             </div>
 
-            {/* توزيع نسبي */}
             {grandTotal > 0 && (
               <div className="rounded-xl p-4" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
                 <p className="text-xs font-bold mb-3" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>التوزيع النسبي للتكاليف</p>

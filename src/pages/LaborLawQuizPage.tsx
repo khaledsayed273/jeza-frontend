@@ -119,7 +119,6 @@ function saveToLeaderboard(name: string, score: number): LeaderboardEntry[] {
   return top10;
 }
 
-// دائرة النتيجة SVG
 function ScoreCircle({ score, total }: { score: number; total: number }) {
   const pct = total > 0 ? Math.round((score / total) * 100) : 0;
   const radius = 70;
@@ -164,7 +163,6 @@ function ScoreCircle({ score, total }: { score: number; total: number }) {
   );
 }
 
-// شهادة احترافية - تصميم أبيض ذهبي
 function Certificate({ name, score, total, date }: { name: string; score: number; total: number; date: string }) {
   const pct = total > 0 ? Math.round((score / total) * 100) : 0;
   const passed = pct >= 60;
@@ -180,21 +178,18 @@ function Certificate({ name, score, total, date }: { name: string; score: number
       borderRadius: '4px',
       direction: 'ltr',
     }}>
-      {/* إطار ذهبي خارجي */}
       <div style={{
         position: 'absolute', inset: '6px',
         border: '2.5px solid #c9a84c',
         pointerEvents: 'none',
         zIndex: 10,
       }} />
-      {/* إطار ذهبي داخلي */}
       <div style={{
         position: 'absolute', inset: '12px',
         border: '1px solid #e8c97a',
         pointerEvents: 'none',
         zIndex: 10,
       }} />
-      {/* زخارف الزوايا */}
       {[
         { top: 2, left: 2, transform: 'none' },
         { top: 2, right: 2, transform: 'scaleX(-1)' },
@@ -208,11 +203,8 @@ function Certificate({ name, score, total, date }: { name: string; score: number
           <path d="M17,2 Q22,7 27,2 Q22,7 27,12 Q22,7 17,12 Q22,7 17,2" fill="none" stroke="#e8c97a" strokeWidth="0.8" opacity="0.7"/>
         </svg>
       ))}
-      {/* المحتوى الداخلي */}
       <div style={{ padding: '24px 40px 20px', position: 'relative', zIndex: 5 }}>
-        {/* الهيدر - اللوغو والعنوان */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-          {/* لوغو مواكبة الأصلي - يسار */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
             <img
               src="/assets/mawakaba_logo_6274832c.webp"
@@ -224,15 +216,12 @@ function Certificate({ name, score, total, date }: { name: string; score: number
               <p style={{ fontSize: '6px', color: '#a07820', margin: 0, fontFamily: 'Arial' }}>HR SOLUTIONS</p>
             </div>
           </div>
-          {/* العنوان الأوسط */}
           <div style={{ textAlign: 'center', flex: 1 }}>
             <p style={{ fontSize: '9px', letterSpacing: '3px', color: '#c9a84c', margin: '0 0 2px', fontFamily: 'Arial', fontWeight: '600' }}>SAUDI LABOR LAW</p>
             <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #c9a84c, transparent)', margin: '4px auto', width: '120px' }}/>
           </div>
-          {/* مساحة يمين */}
           <div style={{ width: '80px' }}/>
         </div>
-        {/* عنوان الشهادة */}
         <div style={{ textAlign: 'center', margin: '8px 0 12px' }}>
           <h1 style={{
             fontSize: '32px',
@@ -252,10 +241,8 @@ function Certificate({ name, score, total, date }: { name: string; score: number
           }}>OF COMPLETION</p>
           <div style={{ height: '1.5px', background: 'linear-gradient(90deg, transparent, #c9a84c 20%, #c9a84c 80%, transparent)', margin: '0 auto', width: '200px' }}/>
         </div>
-        {/* نص الشهادة */}
         <div style={{ textAlign: 'center', margin: '8px 0' }}>
           <p style={{ fontSize: '10px', color: '#555', margin: '0 0 6px', letterSpacing: '1px', fontFamily: 'Arial' }}>PROUDLY PRESENTED TO:</p>
-          {/* اسم المتدرب */}
           <div style={{ position: 'relative', display: 'inline-block', margin: '4px 0 8px' }}>
             <p style={{
               fontSize: '26px',
@@ -280,7 +267,6 @@ function Certificate({ name, score, total, date }: { name: string; score: number
           </p>
           <p style={{ fontSize: '9px', color: '#888', margin: '4px 0 0', fontFamily: 'Arial' }}>Date: {date}</p>
         </div>
-        {/* الفوتر - التوقيع والختم */}
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -289,25 +275,17 @@ function Certificate({ name, score, total, date }: { name: string; score: number
           paddingTop: '12px',
           borderTop: '1px solid #e8c97a',
         }}>
-          {/* توقيع جزاء البقمي - يسار */}
           <div style={{ textAlign: 'center', minWidth: '140px' }}>
-            {/* التوقيع الحقيقي لجزاء البقمي - مستخرج من صورة عقد جسر */}
             <svg width="130" height="60" viewBox="0 0 130 60" style={{ display: 'block', margin: '0 auto' }}>
-              {/* الحركة الأولى - صعود مائل للأعلى */}
               <path d="M8,45 C12,40 16,32 22,26 C26,22 30,20 34,22 C38,24 36,32 40,30"
                 stroke="#4a0a1a" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-              {/* الحركة الثانية - حلقة وسطى */}
               <path d="M40,30 C44,28 48,22 52,20 C56,18 60,20 62,24 C64,28 62,34 66,32 C70,30 72,24 76,22"
                 stroke="#4a0a1a" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-              {/* الحركة الثالثة - انحناء كبير للأعلى */}
               <path d="M76,22 C80,18 84,14 90,16 C96,18 94,28 98,26 C102,24 104,18 108,16 C112,14 116,18 118,24 C120,28 118,34 116,38"
                 stroke="#4a0a1a" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-              {/* خط ذيل التوقيع */}
               <path d="M116,38 C114,42 110,46 104,47 C96,48 80,46 60,47 C44,48 28,47 16,48"
                 stroke="#4a0a1a" strokeWidth="1.5" fill="none" strokeLinecap="round"/>
-              {/* نقطة في بداية التوقيع */}
               <circle cx="8" cy="45" r="1.5" fill="#4a0a1a"/>
-              {/* خط أفقي قصير في المنتصف */}
               <path d="M50,36 C60,35 70,35 80,36"
                 stroke="#4a0a1a" strokeWidth="1" fill="none" strokeLinecap="round" opacity="0.5"/>
             </svg>
@@ -316,9 +294,7 @@ function Certificate({ name, score, total, date }: { name: string; score: number
               <p style={{ fontSize: '7px', color: '#888', margin: '1px 0 0', fontFamily: 'Arial' }}>COURSE INSTRUCTOR</p>
             </div>
           </div>
-          {/* ختم مواكبة - أسود مع شعار حقيقي */}
           <div style={{ textAlign: 'center', position: 'relative', width: '90px', height: '90px' }}>
-            {/* الدائرة الخارجية */}
             <svg width="90" height="90" viewBox="0 0 90 90" style={{ position: 'absolute', top: 0, left: 0 }}>
               <circle cx="45" cy="45" r="43" fill="#111" stroke="#333" strokeWidth="2"/>
               <circle cx="45" cy="45" r="36" fill="#1a1a1a" stroke="#444" strokeWidth="1"/>
@@ -334,7 +310,6 @@ function Certificate({ name, score, total, date }: { name: string; score: number
               <text x="22" y="47" textAnchor="middle" fontSize="5" fill="#666">★</text>
               <text x="68" y="47" textAnchor="middle" fontSize="5" fill="#666">★</text>
             </svg>
-            {/* شعار مواكبة الحقيقي في المنتصف */}
             <img
               src="/assets/mawakaba_logo_6274832c.webp"
               alt="مواكبة"
@@ -349,7 +324,6 @@ function Certificate({ name, score, total, date }: { name: string; score: number
               }}
             />
           </div>
-          {/* يمين - مواكبة */}
           <div style={{ textAlign: 'center', minWidth: '140px' }}>
             <div style={{ height: '50px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <div style={{ textAlign: 'center' }}>
@@ -364,7 +338,6 @@ function Certificate({ name, score, total, date }: { name: string; score: number
           </div>
         </div>
       </div>
-      {/* QR Code للتحقق من الشهادة */}
       <div style={{ position: 'absolute', bottom: '18px', right: '22px', zIndex: 12, textAlign: 'center' }}>
         <QRCodeSVG
           value="https://jeza-saudiz-2vujls9j.manus.space"
@@ -495,7 +468,6 @@ export default function LaborLawQuizPage() {
       stopTimer();
       const updated = saveToLeaderboard(userName, newScore);
       setLeaderboard(updated);
-      // زيادة عداد الشهادات إذا اجتاز 60%
       const pctFinal = Math.round((newScore / (questions.length * SCORE_PER_QUESTION)) * 100);
       if (pctFinal >= 60) setCertificatesCount(incrementCertificates());
       setStep('result');
@@ -573,7 +545,6 @@ export default function LaborLawQuizPage() {
   const timerColor = timeLeft > 6 ? '#22c55e' : timeLeft > 3 ? '#f59e0b' : '#ef4444';
   const today = new Date().toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  // ==================== صفحة البداية ====================
   if (step === 'intro') {
     return (
       <div className="min-h-screen bg-[#0a0f1e] text-white flex flex-col" dir="rtl">
@@ -627,7 +598,7 @@ export default function LaborLawQuizPage() {
               <button
                 onClick={startQuiz}
                 disabled={!userName.trim()}
-                className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-pink-600 to-pink-500 text-white font-bold text-sm hover:from-pink-500 hover:to-pink-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-lg shadow-pink-500/20"
+                className="w-full mt-4 py-3 rounded-xl bg-linear-to-r from-pink-600 to-pink-500 text-white font-bold text-sm hover:from-pink-500 hover:to-pink-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-lg shadow-pink-500/20"
               >
                 ابدأ الاختبار
               </button>
@@ -635,15 +606,13 @@ export default function LaborLawQuizPage() {
 
             {/* عدادات ديناميكية */}
             <div className="mt-6 grid grid-cols-3 gap-3 text-center">
-              {/* عداد الأسئلة */}
               <div className="bg-white/5 border border-pink-500/20 rounded-xl p-3 relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-b from-pink-500/5 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-linear-to-b from-pink-500/5 to-transparent pointer-events-none" />
                 <p className="text-pink-300 font-black text-lg leading-none">٥٠٠</p>
                 <p className="text-white/40 text-xs mt-1">سؤال متاح</p>
               </div>
-              {/* عداد المشاركين */}
               <div className="bg-white/5 border border-amber-500/20 rounded-xl p-3 relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-b from-amber-500/5 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-linear-to-b from-amber-500/5 to-transparent pointer-events-none" />
                 <p className="text-amber-300 font-black text-lg leading-none tabular-nums">
                   {participantsCount.toLocaleString('ar-SA')}
                 </p>
@@ -651,7 +620,7 @@ export default function LaborLawQuizPage() {
               </div>
               {/* عداد الشهادات */}
               <div className="bg-white/5 border border-emerald-500/20 rounded-xl p-3 relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-b from-emerald-500/5 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-linear-to-b from-emerald-500/5 to-transparent pointer-events-none" />
                 <p className="text-emerald-300 font-black text-lg leading-none tabular-nums">
                   {certificatesCount.toLocaleString('ar-SA')}
                 </p>
@@ -697,7 +666,6 @@ export default function LaborLawQuizPage() {
     );
   }
 
-  // ==================== صفحة الاختبار ====================
   if (step === 'quiz') {
     const q = questions[current];
     const opts = Object.entries(q.options);
@@ -719,9 +687,7 @@ export default function LaborLawQuizPage() {
 
         <div className="flex-1 flex items-start justify-center px-4 py-6">
           <div className="w-full max-w-5xl">
-            {/* بطاقة السؤال */}
-            <div className="bg-gradient-to-br from-pink-950/60 to-pink-900/30 border border-pink-500/30 rounded-2xl p-5 mb-4 relative overflow-hidden">
-              {/* الفئة */}
+            <div className="bg-linear-to-br from-pink-950/60 to-pink-900/30 border border-pink-500/30 rounded-2xl p-5 mb-4 relative overflow-hidden">
               <div className="flex items-center gap-2 mb-3">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-pink-500/20 border border-pink-500/30 text-pink-300 text-xs font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-pink-400" />
@@ -729,10 +695,7 @@ export default function LaborLawQuizPage() {
                 </span>
               </div>
 
-              {/* نص السؤال */}
               <p className="text-white text-xs leading-relaxed font-medium mb-4">{q.question}</p>
-
-              {/* التايمر - في منتصف السؤال */}
               <div className="mb-1">
                 {timerDelaying ? (
                   <div className="flex items-center gap-2">
@@ -776,7 +739,7 @@ export default function LaborLawQuizPage() {
                     disabled={isAnswered}
                     className={`w-full flex items-center gap-3 p-2.5 rounded-xl border text-right transition-all text-xs ${cls}`}
                   >
-                    <span className={`flex-shrink-0 w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold border ${isAnswered && isCorrect ? 'bg-emerald-500/30 border-emerald-400/50 text-emerald-300' : isAnswered && isSelected && !isCorrect ? 'bg-red-500/30 border-red-400/50 text-red-300' : 'bg-white/10 border-white/20 text-white/50'}`}>
+                    <span className={`shrink-0 w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold border ${isAnswered && isCorrect ? 'bg-emerald-500/30 border-emerald-400/50 text-emerald-300' : isAnswered && isSelected && !isCorrect ? 'bg-red-500/30 border-red-400/50 text-red-300' : 'bg-white/10 border-white/20 text-white/50'}`}>
                       {isAnswered && isCorrect ? '✓' : isAnswered && isSelected && !isCorrect ? '✗' : key}
                     </span>
                     <span className="flex-1 leading-relaxed">{val}</span>
@@ -796,7 +759,7 @@ export default function LaborLawQuizPage() {
             {isAnswered && (
               <button
                 onClick={handleNext}
-                className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-pink-600 to-pink-500 text-white font-bold text-sm hover:from-pink-500 hover:to-pink-400 transition-all shadow-lg shadow-pink-500/20"
+                className="w-full mt-4 py-3 rounded-xl bg-linear-to-r from-pink-600 to-pink-500 text-white font-bold text-sm hover:from-pink-500 hover:to-pink-400 transition-all shadow-lg shadow-pink-500/20"
               >
                 {current + 1 < questions.length ? 'السؤال التالي ←' : 'عرض النتيجة 🏆'}
               </button>
@@ -807,7 +770,6 @@ export default function LaborLawQuizPage() {
     );
   }
 
-  // ==================== صفحة النتيجة ====================
   const totalPoints = questions.length * SCORE_PER_QUESTION;
   const myRank = leaderboard.findIndex(e => e.name.trim().toLowerCase() === userName.trim().toLowerCase()) + 1;
 
@@ -850,7 +812,7 @@ export default function LaborLawQuizPage() {
             {answers.map((a, i) => (
               <div key={i} className={`rounded-xl border p-4 ${a.isCorrect ? 'bg-emerald-500/8 border-emerald-500/25' : 'bg-red-500/8 border-red-500/25'}`}>
                 <div className="flex items-start gap-2 mb-2">
-                  <span className={`flex-shrink-0 mt-0.5 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${a.isCorrect ? 'bg-emerald-500/30 text-emerald-300' : 'bg-red-500/30 text-red-300'}`}>
+                  <span className={`shrink-0 mt-0.5 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${a.isCorrect ? 'bg-emerald-500/30 text-emerald-300' : 'bg-red-500/30 text-red-300'}`}>
                     {a.isCorrect ? '✓' : '✗'}
                   </span>
                   <p className="text-white/80 text-xs leading-relaxed">{a.question}</p>
@@ -951,7 +913,7 @@ export default function LaborLawQuizPage() {
 
         <button
           onClick={restart}
-          className="w-full py-3 rounded-xl bg-gradient-to-r from-pink-600 to-pink-500 text-white font-bold text-sm hover:from-pink-500 hover:to-pink-400 transition-all shadow-lg shadow-pink-500/20"
+          className="w-full py-3 rounded-xl bg-linear-to-r from-pink-600 to-pink-500 text-white font-bold text-sm hover:from-pink-500 hover:to-pink-400 transition-all shadow-lg shadow-pink-500/20"
         >
           🔄 اختبار جديد
         </button>

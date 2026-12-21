@@ -3,12 +3,6 @@ import { useLocation } from "wouter";
 import { ArrowRight, ChevronDown, HelpCircle, ExternalLink } from "lucide-react";
 import { api } from "../lib/api";
 
-/**
- * MUWAKABA — FAQ Page
- * Design: Dark background + Lavender/Khuzami accent
- * Font: Noto Naskh Arabic (headings) + Cairo (body)
- */
-
 const LOGO_URL_DEFAULT = "https://d2xsxph8kpxj0f.cloudfront.net/310519663364198732/2vuJLs9j7vTiL4E4emfRJ8/muwakaba_logo_v2-SCNMsUQ2s4hs6UtaXq88Y7.webp";
 
 const LAV = {
@@ -94,7 +88,7 @@ export default function FAQPage() {
         <div className="flex gap-2 mb-5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
           {faqCategories.map((cat, i) => (
             <button key={i} onClick={() => setActiveCategory(i)}
-              className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all"
+              className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all"
               style={{
                 fontFamily: "'Cairo', sans-serif",
                 background: activeCategory === i ? "var(--primary)" : LAV.card,

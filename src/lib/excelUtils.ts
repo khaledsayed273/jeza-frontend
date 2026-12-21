@@ -1,8 +1,3 @@
-/**
- * excelUtils.ts
- * دوال مساعدة لتجميل ملفات Excel وإدراج لوغو الشركة
- * تستخدم مكتبة xlsx-js-style للتنسيق المتقدم
- */
 import * as XLSX from "xlsx";
 
 // ── أنواع مساعدة ──────────────────────────────────────────────────────────────
@@ -14,30 +9,21 @@ export interface ExcelBrandingData {
 
 // ── ألوان الثيم الاحترافي ────────────────────────────────────────────────────
 export const XL_COLORS = {
-  // الرأس الداكن (كحلي)
   headerBg: "1E2A4A",
   headerFg: "FFFFFF",
-  // صف العنوان الفرعي (ذهبي فاتح)
   subHeaderBg: "C9A84C",
   subHeaderFg: "1E2A4A",
-  // صفوف زوجية (رمادي فاتح جداً)
   evenRowBg: "F5F7FA",
-  // صفوف فردية (أبيض)
   oddRowBg: "FFFFFF",
-  // صف الإجمالي (كحلي فاتح)
   totalBg: "2D3E6B",
   totalFg: "FFFFFF",
-  // حدود
   border: "CBD5E1",
-  // نص عادي
   textDark: "1E293B",
   textMuted: "64748B",
-  // تمييز إيجابي / سلبي
   positive: "166534",
   positiveBg: "DCFCE7",
   negative: "991B1B",
   negativeBg: "FEE2E2",
-  // لوغو خلفية
   logoBg: "F8FAFC",
 };
 
@@ -71,11 +57,6 @@ function borders(color = XL_COLORS.border) {
   };
 }
 
-// ── بناء رأس الورقة مع بيانات الشركة ────────────────────────────────────────
-/**
- * يُضيف صفوف رأس احترافية (اسم الشركة + تاريخ التقرير + عنوان التقرير)
- * ويعيد عدد الصفوف المُضافة لتعديل بقية الصفوف
- */
 export function buildSheetHeader(
   ws: XLSX.WorkSheet,
   branding: ExcelBrandingData,
@@ -193,10 +174,9 @@ export function buildSheetHeader(
     row++;
   }
 
-  // ── صف فاصل فارغ ──
   row++;
 
-  return row - 1; // عدد الصفوف المُضافة
+  return row - 1;
 }
 
 // ── تطبيق نمط رأس الجدول ────────────────────────────────────────────────────
@@ -245,16 +225,7 @@ export function styleDataRow(
   }
 }
 
-// ── تطبيق تنسيق كامل على ورقة Excel ─────────────────────────────────────────
-/**
- * يُطبّق التنسيق الاحترافي على ورقة Excel كاملة
- * @param ws ورقة العمل
- * @param branding بيانات الشركة
- * @param reportTitle عنوان التقرير
- * @param colWidths عرض الأعمدة
- * @param dataStartRow الصف الذي تبدأ منه البيانات (بعد الرأس)
- * @param totalRows أرقام صفوف الإجمالي (اختياري)
- */
+
 export function applyExcelStyle(
   ws: XLSX.WorkSheet,
   branding: ExcelBrandingData,
@@ -265,26 +236,20 @@ export function applyExcelStyle(
 ) {
   const colCount = colWidths.length;
 
-  // ضبط عرض الأعمدة
   ws["!cols"] = colWidths.map(w => ({ wch: w }));
 
-  // ضبط ارتفاع الصفوف
   if (!ws["!rows"]) ws["!rows"] = [];
 
-  // بناء رأس الشركة
   const headerRowCount = buildSheetHeader(ws, branding, reportTitle, colCount);
 
-  // ضبط ارتفاع صفوف الرأس
   for (let r = 0; r < headerRowCount; r++) {
     ws["!rows"][r] = { hpt: r === 0 && branding.companyName ? 30 : r === headerRowCount - 2 ? 28 : 18 };
   }
 
-  // تنسيق صف رؤوس الأعمدة
   const colHeaderRow = dataStartRow + headerRowCount;
   styleHeaderRow(ws, colHeaderRow, colCount);
   ws["!rows"][colHeaderRow - 1] = { hpt: 22 };
 
-  // تنسيق صفوف البيانات
   const range = XLSX.utils.decode_range(ws["!ref"] || "A1");
   for (let r = colHeaderRow; r <= range.e.r + 1; r++) {
     const isTotal = totalRows.includes(r);
@@ -293,7 +258,6 @@ export function applyExcelStyle(
   }
 }
 
-// ── بناء ورقة Excel من مصفوفة بيانات مع تنسيق كامل ─────────────────────────
 export function buildStyledSheet(
   data: (string | number | null)[][],
   branding: ExcelBrandingData,
@@ -301,30 +265,25 @@ export function buildStyledSheet(
   colWidths: number[],
   totalRowIndices: number[] = [],
 ): XLSX.WorkSheet {
-  // إضافة صفوف الرأس الفارغة في أعلى المصفوفة
   const colCount = colWidths.length;
   const companyRows: (string | number | null)[][] = [];
   if (branding.companyName) companyRows.push([branding.companyName, ...Array(colCount - 1).fill("")]);
   if (branding.contactInfo) companyRows.push([branding.contactInfo, ...Array(colCount - 1).fill("")]);
   companyRows.push([reportTitle, ...Array(colCount - 1).fill("")]);
   companyRows.push([`تاريخ التقرير: ${new Date().toLocaleDateString("ar-SA", { year: "numeric", month: "long", day: "numeric" })}`, ...Array(colCount - 1).fill("")]);
-  companyRows.push(Array(colCount).fill("")); // صف فاصل
+  companyRows.push(Array(colCount).fill(""));
 
-  const headerOffset = companyRows.length;
   const allData = [...companyRows, ...data];
   const ws = XLSX.utils.aoa_to_sheet(allData);
 
-  // ضبط عرض الأعمدة
   ws["!cols"] = colWidths.map(w => ({ wch: w }));
   if (!ws["!rows"]) ws["!rows"] = [];
   if (!ws["!merges"]) ws["!merges"] = [];
 
-  // دمج صفوف الرأس
   let r = 0;
   if (branding.companyName) {
     ws["!merges"].push({ s: { r, c: 0 }, e: { r, c: colCount - 1 } });
     ws["!rows"][r] = { hpt: 30 };
-    // تلوين صف اسم الشركة
     for (let c = 0; c < colCount; c++) {
       const addr = `${XLSX.utils.encode_col(c)}${r + 1}`;
       if (!ws[addr]) ws[addr] = { t: "z", v: "" };
@@ -351,7 +310,6 @@ export function buildStyledSheet(
     }
     r++;
   }
-  // صف عنوان التقرير
   ws["!merges"].push({ s: { r, c: 0 }, e: { r, c: colCount - 1 } });
   ws["!rows"][r] = { hpt: 26 };
   for (let c = 0; c < colCount; c++) {
@@ -364,7 +322,6 @@ export function buildStyledSheet(
     };
   }
   r++;
-  // صف التاريخ
   ws["!merges"].push({ s: { r, c: 0 }, e: { r, c: colCount - 1 } });
   ws["!rows"][r] = { hpt: 16 };
   for (let c = 0; c < colCount; c++) {
@@ -377,12 +334,10 @@ export function buildStyledSheet(
     };
   }
   r++;
-  // صف فاصل
   ws["!rows"][r] = { hpt: 6 };
   r++;
 
-  // تنسيق صف رؤوس الأعمدة (أول صف بيانات)
-  const colHeaderRowIdx = r; // 0-indexed
+  const colHeaderRowIdx = r; 
   ws["!rows"][colHeaderRowIdx] = { hpt: 22 };
   for (let c = 0; c < colCount; c++) {
     const addr = `${XLSX.utils.encode_col(c)}${colHeaderRowIdx + 1}`;
@@ -396,11 +351,10 @@ export function buildStyledSheet(
   }
   r++;
 
-  // تنسيق صفوف البيانات
-  const dataRowCount = data.length - 1; // -1 لصف الرؤوس
+  const dataRowCount = data.length - 1; 
   for (let i = 0; i < dataRowCount; i++) {
-    const rowIdx = r + i; // 0-indexed
-    const dataRowNum = i; // رقم الصف في data (بعد صف الرؤوس)
+    const rowIdx = r + i;
+    const dataRowNum = i; 
     const isTotal = totalRowIndices.includes(dataRowNum);
     const bg = isTotal ? XL_COLORS.totalBg : i % 2 === 0 ? XL_COLORS.evenRowBg : XL_COLORS.oddRowBg;
     const fg = isTotal ? XL_COLORS.totalFg : XL_COLORS.textDark;
@@ -429,7 +383,6 @@ export function buildStyledSheet(
   return ws;
 }
 
-/** تنسيق رقم بالفاصلة */
 export function fmtNum(n: number, decimals = 0): string {
   return n.toLocaleString("ar-SA", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
