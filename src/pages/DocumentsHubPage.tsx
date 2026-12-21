@@ -2,11 +2,6 @@ import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useLang } from "../contexts/LanguageContext";
 
-/**
- * MUWAKABA — Documents Hub Page
- * مدخل موحد لـ: النماذج، الخطابات، السياسات، الإقرارات
- */
-
 export default function DocumentsHubPage() {
   const [, navigate] = useLocation();
   const { t, dir } = useLang();
@@ -89,7 +84,6 @@ export default function DocumentsHubPage() {
         <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-10 h-10">
           <rect x="8" y="8" width="32" height="36" rx="5" fill="oklch(0.52 0.18 260 / 0.12)" stroke="oklch(0.52 0.18 260)" strokeWidth="2"/>
           <rect x="16" y="5" width="16" height="7" rx="3.5" fill="oklch(0.52 0.18 260 / 0.25)" stroke="oklch(0.52 0.18 260)" strokeWidth="1.5"/>
-          {/* Checklist */}
           <circle cx="15" cy="20" r="2.5" fill="oklch(0.52 0.18 260)" />
           <path d="M20 20h16" stroke="oklch(0.52 0.18 260)" strokeWidth="1.8" strokeLinecap="round"/>
           <circle cx="15" cy="28" r="2.5" fill="oklch(0.52 0.18 260 / 0.5)" stroke="oklch(0.52 0.18 260)" strokeWidth="1.2"/>
@@ -190,7 +184,7 @@ export default function DocumentsHubPage() {
               <div className="flex items-start gap-4">
                 {/* Icon */}
                 <div
-                  className="flex-shrink-0 w-16 h-16 rounded-2xl flex items-center justify-center"
+                  className="shrink-0 w-16 h-16 rounded-2xl flex items-center justify-center"
                   style={{ background: sec.accentBg, border: `1.5px solid ${sec.accent}33` }}
                 >
                   {sec.icon}
@@ -220,7 +214,7 @@ export default function DocumentsHubPage() {
 
                 {/* Arrow */}
                 <div
-                  className="flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center mt-1"
+                  className="shrink-0 w-8 h-8 rounded-xl flex items-center justify-center mt-1"
                   style={{ background: sec.accentBg, color: sec.accent }}
                 >
                   <svg

@@ -5,12 +5,6 @@ import { useLang } from "../contexts/LanguageContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { api } from "../lib/api";
 
-/**
- * MUWAKABA — About Page
- * Design: Dark/Light adaptive + Lavender accent
- * Font: Noto Naskh Arabic (headings) + Cairo (body)
- */
-
 const VISION_URL = "/assets/vision2030_transparent_777ae1b1.png";
 
 type RequestType = "training" | "consulting";
@@ -143,7 +137,7 @@ export default function AboutPage() {
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}
           className="rounded-2xl p-5 mb-4" style={{ background: LAV.card, border: `1px solid ${LAV.border}` }}>
           <div className="flex items-start gap-4 mb-4">
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-black flex-shrink-0"
+            <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-black shrink-0"
               style={{ background: `linear-gradient(135deg, var(--primary), var(--primary))`, color: "white", fontFamily: "'Noto Naskh Arabic', serif" }}>ج</div>
             <div>
               <p className="font-black text-sm mb-0.5" style={{ fontFamily: lang === "ar" ? "'Noto Naskh Arabic', serif" : "'Cairo', sans-serif", color: LAV.text }}>
@@ -206,7 +200,6 @@ export default function AboutPage() {
               <span>{t("طلب استشارة", "Consulting")}</span>
             </div>
           </button>
-          {/* زر الاستشارات العمالية عبر واتساب */}
           <a
             href={`https://wa.me/${siteConfig?.whatsapp_number ?? "966558648275"}?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D8%A9%20%D8%B9%D9%85%D8%A7%D9%84%D9%8A%D8%A9`}
             target="_blank"
@@ -220,7 +213,7 @@ export default function AboutPage() {
               boxShadow: "0 0 12px oklch(0.45 0.18 145 / 0.3)",
               textDecoration: "none",
             }}>
-            <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4 flex-shrink-0">
+            <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4 shrink-0">
               <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" fill="white" />
               <path d="M10 1.5C5.3 1.5 1.5 5.3 1.5 10c0 1.5.4 2.9 1.1 4.1L1.5 18.5l4.5-1.1A8.4 8.4 0 0010 18.5c4.7 0 8.5-3.8 8.5-8.5S14.7 1.5 10 1.5z" stroke="white" strokeWidth="1.2" fill="none" />
             </svg>
@@ -300,7 +293,7 @@ export default function AboutPage() {
           <div className="space-y-2">
             {certs.map((cert, i) => (
               <div key={i} className="flex items-start gap-2.5 p-2.5 rounded-xl" style={{ background: LAV.inner }}>
-                <div className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style={{ background: LAV.primary }} />
+                <div className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ background: LAV.primary }} />
                 <p className="text-[10px] leading-relaxed" style={{ fontFamily: "'Cairo', sans-serif", color: LAV.sub }}>{cert}</p>
               </div>
             ))}
@@ -318,7 +311,7 @@ export default function AboutPage() {
               <a key={c.label} href={c.href} target="_blank" rel="noopener noreferrer"
                 className="flex items-center gap-2.5 p-3 rounded-xl transition-all"
                 style={{ background: LAV.inner, border: `1px solid ${LAV.border}`, textDecoration: "none" }}>
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
                   style={{ background: `${c.color}20`, color: c.color }}>
                   <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4">
                     <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5" />
@@ -332,7 +325,7 @@ export default function AboutPage() {
             ))}
           </div>
         </motion.div>
-        </div>{/* نهاية lg:grid */}
+        </div>
       </main>
     </div>
   );

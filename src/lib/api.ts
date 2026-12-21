@@ -25,7 +25,6 @@ export const API_BASE_URL = ((import.meta.env.VITE_API_BASE_URL as string | unde
 
 const API_PREFIX = "/api/v1";
 
-/** Function الوحيدة لبناء روابط الـ API من الـ base الموجود في .env */
 export function buildApiUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path;
   const clean = path.replace(/^\/+/, "");
@@ -119,7 +118,6 @@ function makeMutation<Input, Output>(fn: (input: Input) => Promise<Output>): Mut
     });
 }
 
-// ── Auth ─────────────────────────────────────────────────────────────────────
 const authMe = () => request<PublicUser | null>("auth/me");
 const authLogin = (input: { email: string; password: string }) =>
   request<{ user: PublicUser }>("auth/login", { method: "POST", body: input });

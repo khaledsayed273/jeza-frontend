@@ -1,16 +1,9 @@
-/**
- * ExcelBrandingBar
- * شريط مشترك يظهر في أعلى كل صفحة حاسبة
- * يتيح رفع لوغو الشركة وكتابة اسمها ومعلومات الاتصال
- * تُحفظ البيانات في localStorage وتُستخدم تلقائياً عند تصدير Excel
- */
 import { useRef, useState } from "react";
 import { useExcelBranding } from "@/contexts/ExcelBrandingContext";
 import { Building2, Upload, X, ChevronDown, ChevronUp } from "lucide-react";
 
 const F = "'Cairo', sans-serif";
 
-// ألوان متوافقة مع ثيم المنصة
 const C = {
   card: "var(--background)",
   border: "var(--background)",
@@ -56,7 +49,6 @@ export function ExcelBrandingBar() {
       className="rounded-2xl overflow-hidden"
       style={{ background: C.card, border: `1px solid ${C.border}` }}
     >
-      {/* ── رأس الشريط (قابل للطي) ── */}
       <button
         onClick={() => setExpanded(v => !v)}
         className="w-full flex items-center justify-between px-4 py-3 transition-all"
@@ -86,11 +78,9 @@ export function ExcelBrandingBar() {
         )}
       </button>
 
-      {/* ── المحتوى (يظهر عند التوسيع) ── */}
       {expanded && (
         <div className="px-4 pb-4 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {/* رفع اللوغو */}
             <div className="space-y-1.5">
               <p className="text-[10px] font-bold" style={{ fontFamily: F, color: C.sub }}>
                 لوغو الشركة

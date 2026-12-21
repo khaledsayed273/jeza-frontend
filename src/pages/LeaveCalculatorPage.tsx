@@ -3,12 +3,9 @@ import { useState, useCallback, useMemo } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLang } from "../contexts/LanguageContext";
-import { useTheme } from "../contexts/ThemeContext";
 import { api } from "../lib/api";
 
-// ─────────────────────────────────────────────
-// Design tokens
-// ─────────────────────────────────────────────
+
 const BLUE = "oklch(0.55 0.22 240)";
 const BLUE_DIM = "oklch(0.55 0.22 240 / 0.12)";
 const BLUE_BORDER = "oklch(0.55 0.22 240 / 0.35)";
@@ -22,9 +19,7 @@ const RED_DIM = "oklch(0.58 0.22 25 / 0.12)";
 const PURPLE = "var(--primary)";
 const PURPLE_DIM = "color-mix(in oklch, var(--primary) 12%, transparent)";
 
-// ─────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────
+
 interface LeaveEntry {
   id: string;
   type: string;
@@ -48,9 +43,7 @@ interface CalcResult {
   nextYearEarn: number;
 }
 
-// ─────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────
+
 function daysBetween(from: string, to: string): number {
   const a = new Date(from);
   const b = new Date(to);
@@ -97,27 +90,19 @@ function calcLeave(
   if (isNaN(start.getTime()) || isNaN(calc.getTime())) return null;
   if (calc < start) return null;
 
-  // Total service in days
   const totalServiceDays = Math.floor((calc.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
   const totalServiceYears = Math.floor(totalServiceDays / 365);
   const totalServiceMonths = Math.floor((totalServiceDays % 365) / 30);
 
-  // Daily accrual rate
   const dailyRate = annualAllowance / 365;
   const monthlyRate = (annualAllowance / 12);
 
-  // Earned days = (service days / 365) * annual allowance
   const earnedDays = parseFloat((totalServiceDays * dailyRate).toFixed(2));
 
-  // Used days from entries
   const usedFromEntries = entries.reduce((sum, e) => sum + (e.days || 0), 0);
 
-  // Total used = previous used + entries
-  // If has previous balance (already taken into account), we use prevUsed only
   let totalUsed: number;
   if (hasPrevLeave) {
-    // prevBalance = earned so far - prevUsed, so prevUsed = earned - prevBalance
-    // But user explicitly entered prevUsed, so we use it directly
     totalUsed = prevUsed + usedFromEntries;
   } else {
     totalUsed = usedFromEntries;
@@ -125,10 +110,8 @@ function calcLeave(
 
   const balanceDays = parseFloat((earnedDays - totalUsed).toFixed(2));
 
-  // Breakdown by year
   const breakdownByYear: { year: number; earned: number; used: number; balance: number }[] = [];
   for (let y = 1; y <= totalServiceYears + 1; y++) {
-    const yearStart = addDays(startDate, (y - 1) * 365);
     const yearEnd = addDays(startDate, y * 365 - 1);
     const yearEndDate = new Date(yearEnd);
     if (yearEndDate > calc && y > totalServiceYears + 1) break;
@@ -158,16 +141,9 @@ function calcLeave(
   };
 }
 
-// ─────────────────────────────────────────────
-// Leave types (fallback)
-// ─────────────────────────────────────────────
 
-// ─────────────────────────────────────────────
-// Component
-// ─────────────────────────────────────────────
 export default function LeaveCalculatorPage() {
   const [, navigate] = useLocation();
-
   const { lang } = useLang();
   const { data: leaveTypesData } = api.leave.getAll.useQuery();
   const LEAVE_TYPES = useMemo(() => {
@@ -187,7 +163,6 @@ export default function LeaveCalculatorPage() {
     textTransform: "uppercase",
   };
 
-  // ── Form state ──
   const [empName, setEmpName] = useState("");
   const [empId, setEmpId] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -198,7 +173,6 @@ export default function LeaveCalculatorPage() {
   const [prevUsed, setPrevUsed] = useState<number>(0);
   const [prevBalance, setPrevBalance] = useState<number>(0);
 
-  // Leave entries
   const [entries, setEntries] = useState<LeaveEntry[]>([]);
   const [showAddEntry, setShowAddEntry] = useState(false);
   const [newEntry, setNewEntry] = useState<Omit<LeaveEntry, "id" | "days">>({
@@ -244,7 +218,6 @@ export default function LeaveCalculatorPage() {
   const finalBalance = result ? parseFloat((result.balanceDays - deductionDays + bonusDays).toFixed(2)) : 0;
   const finalStatus = finalBalance > 0 ? "positive" : finalBalance === 0 ? "zero" : "negative";
 
-  const totalUsedDays = entries.reduce((s, e) => s + e.days, 0) + (hasPrevLeave ? prevUsed : 0);
 
   return (
     <div dir="rtl" style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Cairo', sans-serif" }}>
@@ -277,8 +250,6 @@ export default function LeaveCalculatorPage() {
 
       {/* ── Content ── */}
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "1.25rem 1rem" }}>
-
-        {/* Hero */}
         <div style={{
           background: `linear-gradient(135deg, ${BLUE_DIM} 0%, oklch(0.55 0.22 220 / 0.08) 100%)`,
           border: `1px solid ${BLUE_BORDER}`,
@@ -404,7 +375,6 @@ export default function LeaveCalculatorPage() {
             </button>
           </div>
 
-          {/* Add entry form */}
           <AnimatePresence>
             {showAddEntry && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} style={{ overflow: "hidden", marginBottom: "0.85rem" }}>
@@ -443,7 +413,6 @@ export default function LeaveCalculatorPage() {
             )}
           </AnimatePresence>
 
-          {/* Entries list */}
           {entries.length === 0 ? (
             <div style={{ textAlign: "center", padding: "1.5rem", color: "var(--muted-foreground)", fontSize: "0.82rem" }}>
               لا توجد إجازات مضافة بعد
@@ -478,13 +447,11 @@ export default function LeaveCalculatorPage() {
           )}
         </div>
 
-        {/* ── Adjustments (Deduction + Bonus) ── */}
         <div style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}`, borderRadius: "0.85rem", padding: "1rem", marginBottom: "0.75rem" }}>
           <div style={{ fontWeight: 700, fontSize: "0.82rem", color: "var(--muted-foreground)", marginBottom: "0.65rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
             ⚙️ تعديلات اختيارية على الرصيد
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.65rem" }}>
-            {/* Deduction */}
             <div style={{ background: RED_DIM, border: `1px solid ${RED}25`, borderRadius: "0.65rem", padding: "0.75rem" }}>
               <label style={{ ...labelStyle, color: RED }}>➖ خصم أيام (اختياري)</label>
               <input
@@ -501,7 +468,6 @@ export default function LeaveCalculatorPage() {
                 </div>
               )}
             </div>
-            {/* Bonus */}
             <div style={{ background: GREEN_DIM, border: `1px solid ${GREEN}25`, borderRadius: "0.65rem", padding: "0.75rem" }}>
               <label style={{ ...labelStyle, color: GREEN }}>➕ مبلغ إضافي (اختياري)</label>
               <input
@@ -526,7 +492,6 @@ export default function LeaveCalculatorPage() {
           )}
         </div>
 
-        {/* ── Calculate Button ── */}
         <button
           onClick={handleCalc}
           disabled={!startDate || !calcDate || (annualAllowance === 0 && !customAllowance)}
@@ -542,7 +507,6 @@ export default function LeaveCalculatorPage() {
           🧮 احسب رصيد الإجازة
         </button>
 
-        {/* ── Result Section ── */}
         <AnimatePresence>
           {showResult && result && (
             <motion.div id="result-section"
@@ -668,13 +632,11 @@ export default function LeaveCalculatorPage() {
                 </div>
               )}
 
-              {/* Legal note */}
               <div style={{ padding: "0.85rem 1rem", borderRadius: "0.75rem", background: GOLD_DIM, border: `1px solid ${GOLD_BORDER}`, fontSize: "0.75rem", color: GOLD, lineHeight: 1.7 }}>
                 <div style={{ fontWeight: 700, marginBottom: "0.3rem" }}>⚖️ ملاحظة قانونية</div>
                 وفقاً لنظام العمل السعودي (المادة 109): يستحق العامل إجازة سنوية بأجر كامل لا تقل عن 21 يوماً، وتصبح 30 يوماً بعد 5 سنوات خدمة متواصلة لدى صاحب العمل. الحساب يعتمد على الأيام الفعلية للخدمة.
               </div>
 
-              {/* Print button */}
               <button onClick={() => window.print()}
                 style={{ width: "100%", marginTop: "0.85rem", padding: "0.7rem", borderRadius: "0.75rem", background: BLUE_DIM, color: BLUE, border: `1px solid ${BLUE_BORDER}`, cursor: "pointer", fontWeight: 700, fontSize: "0.88rem" }}>
                 🖨️ طباعة النتيجة
@@ -683,7 +645,6 @@ export default function LeaveCalculatorPage() {
           )}
         </AnimatePresence>
 
-        {/* Spacer */}
         <div style={{ height: "2rem" }} />
       </div>
       <ServiceRating serviceId="leave-calculator" serviceName="حاسبة أرصدة الإجازات" />

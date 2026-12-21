@@ -5,9 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useLang } from "../contexts/LanguageContext";
 import { useTheme } from "../contexts/ThemeContext";
 
-// ─────────────────────────────────────────────
-// Design tokens
-// ─────────────────────────────────────────────
+
 const CYAN = "var(--info)";
 const CYAN_DIM = "oklch(0.55 0.22 195 / 0.12)";
 const CYAN_BORDER = "oklch(0.55 0.22 195 / 0.35)";
@@ -24,21 +22,18 @@ const PURPLE = "var(--primary)";
 const PURPLE_DIM = "color-mix(in oklch, var(--primary) 12%, transparent)";
 const PURPLE_BORDER = "color-mix(in oklch, var(--primary) 35%, transparent)";
 
-// ─────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────
 interface RenewalPeriod {
   id: number;
   months: number;
 }
 
 type ConversionReason =
-  | "stays_fixed_long"        // العقد > 4 سنوات → يبقى محدد المدة
-  | "continued_no_auto"       // استمر الطرفان بعد النهاية بدون تجديد تلقائي
-  | "three_renewals"          // 3 تجديدات سنوية
-  | "four_years"              // إكمال 4 سنوات
-  | "total_under_four_years"  // مجموع العقد + التجديدات < 4 سنوات → يتحول عند الانتهاء
-  | "no_conversion";          // لا يوجد تحول
+  | "stays_fixed_long"   
+  | "continued_no_auto"       
+  | "three_renewals"         
+  | "four_years"             
+  | "total_under_four_years"  
+  | "no_conversion";         
 
 interface ConversionResult {
   willConvert: boolean;
@@ -62,9 +57,7 @@ interface TimelineItem {
   note?: string;
 }
 
-// ─────────────────────────────────────────────
-// Helper functions
-// ─────────────────────────────────────────────
+
 function addMonths(date: Date, months: number): Date {
   const d = new Date(date);
   d.setMonth(d.getMonth() + months);
@@ -93,17 +86,7 @@ function formatDuration(months: number): string {
   return `${years} ${years === 1 ? "سنة" : "سنوات"} و${rem} شهر`;
 }
 
-// ─────────────────────────────────────────────
-// Core calculation — Article 37 Saudi Labor Law
-//
-// القواعد:
-// 1. غير سعودي: لا تحول تلقائي (العقد يبقى محدد المدة دائماً)
-// 2. سعودي + عقد > 4 سنوات: يبقى محدد المدة حتى نهايته
-// 3. سعودي + استمر الطرفان بعد النهاية بدون تجديد تلقائي: يتحول فوراً لغير محدد
-// 4. سعودي + تجديد سنوي: بعد 3 تجديدات يتحول (نهاية التجديد الثالث)
-// 5. سعودي + مجموع العقد + التجديدات ≤ 4 سنوات: يتحول عند انتهاء المجموع
-// 6. أيهما أقرب: 4 سنوات أو 3 تجديدات
-// ─────────────────────────────────────────────
+
 function calculateConversion(
   startDate: Date,
   initialMonths: number,
@@ -122,7 +105,6 @@ function calculateConversion(
   timeline.push({ label: "بداية العقد", date: startDate, type: "start" });
   timeline.push({ label: "نهاية العقد الأصلي", date: contractEndDate, type: "end_original" });
 
-  // ── غير سعودي: لا تحول ──
   if (!isSaudi) {
     timeline.push({ label: "اليوم", date: today, type: "today" });
     timeline.sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -143,7 +125,6 @@ function calculateConversion(
     };
   }
 
-  // ── سعودي + عقد > 4 سنوات: يبقى محدد المدة ──
   if (initialMonths > 48) {
     timeline.push({ label: "اليوم", date: today, type: "today" });
     timeline.sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -164,7 +145,6 @@ function calculateConversion(
     };
   }
 
-  // ── سعودي + استمر الطرفان بعد النهاية بدون تجديد تلقائي ──
   if (continuedAfterEnd && !hasAutoRenewal && today > contractEndDate) {
     timeline.push({
       label: "تحول فوري لعقد غير محدد المدة",
@@ -190,7 +170,6 @@ function calculateConversion(
     };
   }
 
-  // ── سعودي + عقد ≤ 4 سنوات: حساب التجديدات ──
   const fourYearMark = addMonths(startDate, 48);
   let currentEnd = contractEndDate;
   let threeRenewalsDate: Date | null = null;
@@ -198,7 +177,6 @@ function calculateConversion(
   let totalRenewalMonths = 0;
   let lastRenewalEnd = contractEndDate;
 
-  // هل تاريخ 4 سنوات يقع ضمن العقد الأصلي؟
   if (contractEndDate >= fourYearMark) {
     fourYearsDate = fourYearMark;
   }
@@ -216,12 +194,10 @@ function calculateConversion(
       type: "renewal",
     });
 
-    // تحقق من 3 تجديدات — يتحول عند نهاية التجديد الثالث
     if (i + 1 === 3 && !threeRenewalsDate) {
       threeRenewalsDate = renewalEnd;
     }
 
-    // تحقق من 4 سنوات
     if (!fourYearsDate && currentEnd < fourYearMark && renewalEnd >= fourYearMark) {
       fourYearsDate = fourYearMark;
     }
@@ -229,7 +205,6 @@ function calculateConversion(
     currentEnd = renewalEnd;
   }
 
-  // إذا لم تتحقق أي شروط التحول
   const candidates: { date: Date; reason: ConversionReason; label: string }[] = [];
 
   if (fourYearsDate) {
@@ -248,7 +223,6 @@ function calculateConversion(
     });
   }
 
-  // إذا كان مجموع العقد + التجديدات < 4 سنوات → يتحول عند انتهاء المجموع
   const totalMonthsWithRenewals = initialMonths + totalRenewalMonths;
   if (totalMonthsWithRenewals > 0 && totalMonthsWithRenewals <= 48 && validRenewals.length > 0) {
     candidates.push({
@@ -258,7 +232,6 @@ function calculateConversion(
     });
   }
 
-  // إذا لم تتحقق أي شروط
   if (candidates.length === 0) {
     timeline.push({ label: "اليوم", date: today, type: "today" });
     timeline.sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -279,7 +252,6 @@ function calculateConversion(
     };
   }
 
-  // اختر الأسبق
   candidates.sort((a, b) => a.date.getTime() - b.date.getTime());
   const winner = candidates[0];
 
@@ -292,7 +264,6 @@ function calculateConversion(
   timeline.push({ label: "اليوم", date: today, type: "today" });
   timeline.sort((a, b) => a.date.getTime() - b.date.getTime());
 
-  // تحديد الوضع الحالي
   let currentStatus: ConversionResult["currentStatus"] = "active_original";
   if (today >= winner.date) {
     currentStatus = "converted";
@@ -316,9 +287,7 @@ function calculateConversion(
   };
 }
 
-// ─────────────────────────────────────────────
-// Main component
-// ─────────────────────────────────────────────
+
 export default function ContractConversionPage() {
   const [, navigate] = useLocation();
   const { t, lang, dir } = useLang();
@@ -342,8 +311,6 @@ export default function ContractConversionPage() {
     outline: "none",
   };
 
-  // ── State ──
-  // الأداة مخصصة للسعوديين فقط — isSaudi ثابتة دائماً على true
   const isSaudi = true;
   const [startDateStr, setStartDateStr] = useState("");
   const [endDateStr, setEndDateStr] = useState("");
@@ -356,7 +323,6 @@ export default function ContractConversionPage() {
   const [result, setResult] = useState<ConversionResult | null>(null);
   const [calculated, setCalculated] = useState(false);
 
-  // ── Auto-fill months from start/end dates ──
   const handleStartDate = (val: string) => {
     setStartDateStr(val);
     if (val && endDateStr) {
@@ -380,7 +346,6 @@ export default function ContractConversionPage() {
     }
   };
 
-  // ── Sync renewals array with count ──
   useEffect(() => {
     setRenewals(prev => {
       const arr = [...prev];
@@ -416,7 +381,6 @@ export default function ContractConversionPage() {
     setCalculated(false);
   };
 
-  // ── Result colors ──
   const getResultColors = (reason: ConversionReason) => {
     switch (reason) {
       case "continued_no_auto": return { accent: RED, dim: RED_DIM, border: RED_BORDER };
@@ -548,7 +512,6 @@ export default function ContractConversionPage() {
             </h2>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "0.75rem" }}>
-              {/* إشعار: الأداة للسعوديين فقط */}
               <div style={{ gridColumn: "1 / -1" }}>
                 <div style={{
                   display: "flex",

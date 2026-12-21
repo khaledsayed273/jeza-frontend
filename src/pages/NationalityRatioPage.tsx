@@ -2,12 +2,9 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLang } from "../contexts/LanguageContext";
-import { useTheme } from "../contexts/ThemeContext";
 import { api } from "../lib/api";
 
-// ─────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────
+
 type NationalityId =
   | "bangladeshi" | "indian" | "yemeni" | "ethiopian" | "other";
 
@@ -15,44 +12,36 @@ interface NationalityOption {
   id: NationalityId;
   labelAr: string;
   labelEn: string;
-  maxRatio: number | null; // null = مفتوح (لا حد أقصى)
+  maxRatio: number | null;
   isRestricted: boolean;
   color: string;
   flag: string;
 }
 
 interface RatioResult {
-  currentRatio: number;           // النسبة الحالية %
-  maxAllowed: number | null;      // الحد الأقصى المسموح %
-  count: number;                  // عدد العمال من هذه الجنسية
-  totalWorkers: number;           // إجمالي العمال
-  isAllowed: boolean;             // هل النسبة ضمن الحد؟
-  isOpen: boolean;                // هل النسبة مفتوحة؟
-  remainingAllowed: number;       // العدد المتبقي المسموح إضافته
-  excessCount: number;            // العدد الزائد عن الحد
+  currentRatio: number;
+  maxAllowed: number | null;
+  count: number;
+  totalWorkers: number;
+  isAllowed: boolean;
+  isOpen: boolean;
+  remainingAllowed: number; 
+  excessCount: number;           
   sizeCategory: "small" | "medium" | "large";
   explanation: string;
   explanationEn: string;
 }
 
-// ─────────────────────────────────────────────
-// Data
-// ─────────────────────────────────────────────
 
-// ─────────────────────────────────────────────
-// Calculation Logic
-// ─────────────────────────────────────────────
 function getEffectiveMaxRatio(
   nationality: NationalityOption,
   totalWorkers: number
 ): number | null {
-  // الجنسيات المقيدة: نسبتها الخاصة بغض النظر عن حجم المنشأة
   if (nationality.isRestricted) return nationality.maxRatio;
 
-  // الجنسيات غير المقيدة: تعتمد على حجم المنشأة
-  if (totalWorkers <= 19) return null;       // مفتوح
-  if (totalWorkers <= 49) return 70;         // 70%
-  return 40;                                 // 40% (ماعدا السعودية)
+  if (totalWorkers <= 19) return null; 
+  if (totalWorkers <= 49) return 70;  
+  return 40;                                
 }
 
 function getSizeCategory(totalWorkers: number): "small" | "medium" | "large" {
@@ -72,12 +61,10 @@ function calculateNationalityRatio(
   const isOpen = effectiveMax === null;
   const isAllowed = isOpen || currentRatio <= effectiveMax!;
 
-  // العدد المتبقي المسموح إضافته
   const maxCount = effectiveMax !== null ? Math.floor((effectiveMax / 100) * totalWorkers) : Infinity;
   const remainingAllowed = isOpen ? Infinity : Math.max(0, maxCount - nationalityCount);
   const excessCount = isOpen ? 0 : Math.max(0, nationalityCount - maxCount);
 
-  // الشرح
   let explanation = "";
   let explanationEn = "";
 
@@ -107,9 +94,6 @@ function calculateNationalityRatio(
   };
 }
 
-// ─────────────────────────────────────────────
-// Main Component
-// ─────────────────────────────────────────────
 export default function NationalityRatioPage() {
   const [, navigate] = useLocation();
   const { t, lang, dir } = useLang();
@@ -140,7 +124,6 @@ export default function NationalityRatioPage() {
     display: "block",
   };
 
-  // ── State ──
   const [totalWorkers, setTotalWorkers] = useState("");
   const [nationalityCount, setNationalityCount] = useState("");
   const [selectedNationality, setSelectedNationality] = useState<NationalityId | "">("");
@@ -185,7 +168,6 @@ export default function NationalityRatioPage() {
 
   return (
     <div dir={dir} style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Cairo', sans-serif" }}>
-      {/* ── Header ── */}
       <div
         className="sticky top-0 z-20 flex items-center gap-3 px-5 py-3"
         style={{ background: "var(--background)", borderBottom: `1px solid ${"var(--border)"}`, backdropFilter: "blur(12px)" }}
@@ -217,7 +199,7 @@ export default function NationalityRatioPage() {
           className="rounded-2xl px-4 py-3 mb-5 flex items-start gap-3"
           style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)", border: `1px solid ${"var(--border)"}` }}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color: "var(--primary)" }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--primary)" }}>
             <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
           </svg>
           <p className="text-xs leading-relaxed" style={{ color: "var(--primary)" }}>
@@ -282,7 +264,6 @@ export default function NationalityRatioPage() {
           </h2>
 
           <div className="grid grid-cols-1 gap-4">
-            {/* إجمالي العمال */}
             <div>
               <label style={labelStyle}>{t("إجمالي عدد العاملين في المنشأة", "Total Workers in Establishment")}</label>
               <input
@@ -412,7 +393,7 @@ export default function NationalityRatioPage() {
               {/* Status Badge */}
               <div className="flex items-center gap-3 mb-4">
                 <div
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0"
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0"
                   style={{ background: result.isOpen ? "oklch(0.55 0.22 220 / 0.12)" : result.isAllowed ? "oklch(0.60 0.18 145 / 0.12)" : "oklch(0.58 0.20 25 / 0.12)" }}
                 >
                   {result.isOpen ? "📂" : result.isAllowed ? "✅" : "⚠️"}
@@ -503,7 +484,7 @@ export default function NationalityRatioPage() {
                   className="mt-4 rounded-xl px-4 py-3 flex items-start gap-2"
                   style={{ background: "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${"oklch(0.58 0.20 25 / 0.35)"}` }}
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "oklch(0.58 0.20 25)" }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 shrink-0 mt-0.5" style={{ color: "oklch(0.58 0.20 25)" }}>
                     <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
                   </svg>
                   <p className="text-xs leading-relaxed" style={{ color: "oklch(0.58 0.20 25)" }}>
@@ -518,7 +499,6 @@ export default function NationalityRatioPage() {
           )}
         </AnimatePresence>
 
-        {/* ── Restricted Nationalities Reference ── */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -555,7 +535,7 @@ export default function NationalityRatioPage() {
             )}
           </p>
          </motion.div>
-        </div>{/* نهاية lg:grid */}
+        </div>
       </div>
     </div>
   );

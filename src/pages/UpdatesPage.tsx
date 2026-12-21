@@ -108,7 +108,6 @@ export default function UpdatesPage() {
         paddingBottom: "3rem",
       }}
     >
-      {/* ── Header ── */}
       <div
         style={{
           background: "var(--card)",
@@ -122,7 +121,6 @@ export default function UpdatesPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            {/* Badge */}
             <div
               className="inline-flex items-center gap-2 rounded-full px-3 py-1 mb-3 text-xs font-semibold"
               style={{
@@ -157,8 +155,6 @@ export default function UpdatesPage() {
       </div>
 
       <div className="max-w-5xl mx-auto px-5 pt-6">
-
-        {/* ── Coming Updates Banner ── */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -170,7 +166,7 @@ export default function UpdatesPage() {
           }}
         >
           <div
-            className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5"
+            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
             style={{ background: "color-mix(in oklch, var(--primary) 15%, transparent)" }}
           >
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" style={{ color: "var(--primary)" }}>
@@ -193,7 +189,6 @@ export default function UpdatesPage() {
           </div>
         </motion.div>
 
-        {/* ── Section Title ── */}
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -204,7 +199,6 @@ export default function UpdatesPage() {
           {t("المصادر الرئيسية — اقرأ أكثر", "Key Sources — Read More")}
         </motion.p>
 
-        {/* ── Sources Grid ── */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {sources.map((src: any, i: number) => (
             <motion.div
@@ -224,7 +218,6 @@ export default function UpdatesPage() {
               }}
               whileTap={{ scale: 0.97 }}
             >
-              {/* Type badge */}
               <span
                 className="absolute top-2 text-[9px] font-bold px-1.5 py-0.5 rounded-full"
                 style={{
@@ -236,7 +229,6 @@ export default function UpdatesPage() {
                 {src.type === "pdf" ? "PDF" : t("موقع", "Link")}
               </span>
 
-              {/* Icon */}
               <div
                 className="w-12 h-12 rounded-2xl p-2.5"
                 style={{ background: `${src.color}12`, border: `1px solid ${src.color}25` }}
@@ -244,7 +236,6 @@ export default function UpdatesPage() {
                 <SourceIcon id={src.id} color={src.color} />
               </div>
 
-              {/* Text */}
               <div>
                 <h3
                   className="font-black text-sm leading-tight mb-1"
@@ -260,9 +251,7 @@ export default function UpdatesPage() {
                 </p>
               </div>
 
-              {/* Bottom actions */}
               <div className="flex items-center gap-2 mt-auto">
-                {/* Read more */}
                 <a
                   href={src.url}
                   target="_blank"
@@ -276,7 +265,6 @@ export default function UpdatesPage() {
                   {t("اقرأ أكثر", "Read More")}
                 </a>
 
-                {/* Download button — PDF only */}
                 {src.type === "pdf" && (
                   <a
                     href={src.url}
@@ -300,7 +288,6 @@ export default function UpdatesPage() {
                 )}
               </div>
 
-              {/* Bottom accent */}
               <div
                 className="h-0.5 rounded-full mt-1 opacity-0 group-hover:opacity-100 transition-opacity"
                 style={{ background: `linear-gradient(to ${dir === "rtl" ? "left" : "right"}, ${src.color}, transparent)` }}
@@ -309,7 +296,6 @@ export default function UpdatesPage() {
           ))}
         </div>
 
-        {/* ── Footer note ── */}
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

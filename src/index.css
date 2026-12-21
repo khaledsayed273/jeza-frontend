@@ -382,3 +382,78 @@
     font-size: 16px; /* منع التكبير التلقائي في iOS */
   }
 }
+
+/* ══════════════════════════════════════════
+   HOME NAVBAR — glass theming بدون React state
+   الحالة "scrolled" بتتفعل عبر data-scrolled
+   (تعديل imperative من HomeNavbar، صفر re-render)
+══════════════════════════════════════════ */nav.home-nav .nav-fg {
+  color: rgba(255, 255, 255, 0.85);
+}
+/* trigger: زر مجموعة القوائم */
+nav.home-nav .nav-trigger {
+  color: rgba(255, 255, 255, 0.85);
+}
+nav.home-nav .nav-trigger:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+}
+/* soft buttons: دخول/خروج/اسم الحساب/الهامبرغر */
+nav.home-nav .nav-soft-btn {
+  background: oklch(1 0 0 / 0.08);
+  color: #fff;
+  border: 1px solid oklch(1 0 0 / 0.2);
+}
+
+nav.home-nav[data-scrolled="true"] {
+  background: color-mix(in oklch, var(--background) 80%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+nav.home-nav[data-scrolled="true"] .nav-fg {
+  color: var(--foreground);
+}
+nav.home-nav[data-scrolled="true"] .nav-trigger {
+  color: var(--foreground);
+}
+nav.home-nav[data-scrolled="true"] .nav-trigger:hover {
+  color: var(--foreground);
+  background: var(--muted);
+}
+nav.home-nav[data-scrolled="true"] .nav-soft-btn {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  border-color: var(--border);
+}
+
+/* Mobile menu layer — متخلي برّه الـ nav على المقصد:
+   الـ backdrop-filter بتاع الـ nav لوحده بيبقى containing block
+   للـ fixed children، والطبقة هنا sibling عشان fixed يبقى نسبة
+   للـ viewport دايماً. بتظهر بالـ CSS لما الـ <details> مفتوح. */
+.home-mobile-layer {
+  display: none;
+}
+nav.home-nav:has(details[open]) + .home-mobile-layer {
+  display: block;
+}
+
+/* Desktop dropdown "pin" — حالة الكليك بتتكتب على DOM
+   (data-open="true" على الـ nav-group wrapper) من غير أي state.
+   اللوحة تبان بـ group-hover / group-focus-within / data-open. */
+.nav-group[data-open="true"] .nav-panel {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+}
+.nav-group[data-open="true"] .nav-chev {
+  rotate: 180deg;
+}
+.nav-group[data-open="true"] > .nav-trigger {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+nav.home-nav[data-scrolled="true"] .nav-group[data-open="true"] > .nav-trigger {
+  color: var(--foreground);
+  background: var(--muted);
+}

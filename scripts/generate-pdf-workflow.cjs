@@ -33,8 +33,8 @@ const out = path.join(__dirname, '..', 'workflow-plan-v4.pdf');
 const stream = fs.createWriteStream(out);
 doc.pipe(stream);
 
-const W = doc.page.width;   // 595.28
-const H = doc.page.height;  // 841.89
+const W = doc.page.width; 
+const H = doc.page.height; 
 
 function bg(c) { doc.rect(0, 0, W, H).fill(c); }
 function rect(x, y, w, h, c) { doc.rect(x, y, w, h).fill(c); }
@@ -50,33 +50,20 @@ function txt(t, x, y, size, c, font=FONT_REG, align='right', w=300) {
 }
 function circle(x, y, r, c) { doc.circle(x, y, r).fill(c); }
 
-// ════════════════════════════════════════════════════
-// PAGE 1 — COVER (Light, elegant)
-// ════════════════════════════════════════════════════
+
 function cover() {
   bg(C.bg);
-
-  // Top accent bar
   rect(0, 0, W, 8, C.blue);
-
-  // Logo: circle with "م"
   const cx = W / 2, cy = 140;
   circle(cx, cy, 44, C.blue);
   circle(cx, cy, 42, C.card);
   doc.circle(cx, cy, 44).lineWidth(2.5).strokeColor(C.blue);
   txt('م', cx - 16, cy - 18, 36, C.blue, FONT_BOLD, 'center', 32);
-
-  // Title block
   txt('خارطة التطوير', W/2 - 200, 215, 32, C.text, FONT_BOLD, 'center', 400);
   txt('موقع مواكبة للموارد البشرية', W/2 - 200, 260, 18, C.blue, FONT_BOLD, 'center', 400);
-
-  // Divider
   rect(W/2 - 40, 300, 80, 2, C.border);
-
-  // Intro
   txt('خطة شاملة لتحويل المنصة إلى نظام اشتراكات متكامل', W/2 - 220, 320, 13, C.textSoft, FONT_REG, 'center', 440);
 
-  // Phase summary cards (horizontal row)
   const phases = [
     { num: '١', name: 'تحصين\nالأمان', c: C.green },
     { num: '٢', name: 'نظام\nالحسابات', c: C.blue },
@@ -99,7 +86,6 @@ function cover() {
     px += pillW + gap;
   });
 
-  // Key points
   rect(60, 510, W - 120, 1, C.border);
   txt('ماذا ستقدم هذه الخطة؟', W/2 - 150, 530, 15, C.text, FONT_BOLD, 'center', 300);
 
@@ -112,25 +98,18 @@ function cover() {
 
   let yy = 565;
   points.forEach((p) => {
-    // checkmark — solid green circle + white check
     circle(95, yy + 7, 9, C.green);
     doc.moveTo(91, yy + 7).lineTo(94, yy + 10).lineTo(100, yy + 3).lineWidth(2).strokeColor('#FFFFFF');
     txt(p, 115, yy, 12, C.text, FONT_REG, 'right', W - 175);
     yy += 32;
   });
 
-  // Footer
   rect(60, H - 70, W - 120, 1, C.border);
   txt('مواكبة · المملكة العربية السعودية · 2026', W/2 - 150, H - 50, 11, C.textDim, FONT_REG, 'center', 300);
 }
 
-// ════════════════════════════════════════════════════
-// FLOW PAGE — How phases connect
-// ════════════════════════════════════════════════════
 function flowPage() {
   bg(C.bg);
-
-  // Header
   rect(0, 0, W, 90, C.card);
   rect(0, 88, W, 2, C.border);
   txt('مسار العمل', W/2 - 150, 35, 24, C.text, FONT_BOLD, 'center', 300);
@@ -173,9 +152,6 @@ function flowPage() {
   });
 }
 
-// ════════════════════════════════════════════════════
-// PHASE PAGE
-// ════════════════════════════════════════════════════
 function phasePage(num, numAr, title, subtitle, items, color, colorBg) {
   bg(C.bg);
 
@@ -211,13 +187,9 @@ function phasePage(num, numAr, title, subtitle, items, color, colorBg) {
   txt(`المرحلة ${numAr} من ٦`, W/2 - 100, H - 42, 10, C.textDim, FONT_REG, 'center', 200);
 }
 
-// ════════════════════════════════════════════════════
-// SUMMARY PAGE
-// ════════════════════════════════════════════════════
+
 function summaryPage() {
   bg(C.bg);
-
-  // Header
   rect(0, 0, W, 90, C.card);
   rect(0, 88, W, 2, C.border);
   txt('الخلاصة', W/2 - 100, 35, 24, C.text, FONT_BOLD, 'center', 200);
@@ -260,14 +232,11 @@ function summaryPage() {
     }
   }
 
-  // Footer
   rect(60, H - 65, W - 120, 1, C.border);
   txt('مواكبة · خطة تطوير المنصة', W/2 - 150, H - 48, 11, C.textDim, FONT_REG, 'center', 300);
 }
 
-// ════════════════════════════════════════
-// BUILD
-// ════════════════════════════════════════
+
 cover();
 doc.addPage(); flowPage();
 doc.addPage();

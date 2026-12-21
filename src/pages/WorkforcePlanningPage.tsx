@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 
-// ─── Color palette (lavender theme, white background) ────────────────────────
 const C = {
   bg: "var(--background)",
   lavender: "var(--primary)",
@@ -26,7 +25,6 @@ const C = {
 
 const F = "'Cairo', 'Noto Naskh Arabic', sans-serif";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 interface Department {
   id: string;
   name: string;
@@ -48,12 +46,11 @@ interface AnalysisResult {
   expected: number;
   totalHoursPerWeek: number;
   requiredHeadcount: number;
-  gap: number; // positive = surplus, negative = deficit
+  gap: number;
   status: "surplus" | "deficit" | "balanced";
   recommendations: string[];
 }
 
-// ─── Step indicator ───────────────────────────────────────────────────────────
 function StepIndicator({ step, current }: { step: number; current: number }) {
   const steps = [
     { label: "الموظفون الحاليون", icon: "👥" },
@@ -103,12 +100,10 @@ function StepIndicator({ step, current }: { step: number; current: number }) {
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
 export default function WorkforcePlanningPage() {
   const [, navigate] = useLocation();
   const [step, setStep] = useState(1);
 
-  // Step 1: Current employees
   const [departments, setDepartments] = useState<Department[]>([
     { id: "hr", name: "الموارد البشرية", current: 0, expected: 0 },
     { id: "finance", name: "المالية والمحاسبة", current: 0, expected: 0 },
@@ -118,15 +113,12 @@ export default function WorkforcePlanningPage() {
   ]);
   const [newDeptName, setNewDeptName] = useState("");
 
-  // Step 3: Tasks
   const [tasks, setTasks] = useState<Task[]>([
     { id: "t1", name: "", hoursPerWeek: 0, assignedDept: "hr" },
   ]);
 
-  // Step 4: Results
   const [results, setResults] = useState<AnalysisResult[]>([]);
 
-  // ── Helpers ──────────────────────────────────────────────────────────────
   const addDept = () => {
     if (!newDeptName.trim()) return;
     setDepartments(prev => [...prev, {
@@ -151,7 +143,6 @@ export default function WorkforcePlanningPage() {
     setTasks(prev => prev.map(t => t.id === id ? { ...t, [field]: value } : t));
   };
 
-  // ── Analysis Engine ───────────────────────────────────────────────────────
   const runAnalysis = () => {
     const WORK_HOURS_PER_WEEK = 40;
 
@@ -204,7 +195,6 @@ export default function WorkforcePlanningPage() {
     setStep(4);
   };
 
-  // ── Card wrapper ──────────────────────────────────────────────────────────
   const Card = ({ children, style = {} }: { children: React.ReactNode; style?: React.CSSProperties }) => (
     <div style={{
       background: "var(--card)", borderRadius: "16px",
@@ -217,10 +207,8 @@ export default function WorkforcePlanningPage() {
     </div>
   );
 
-  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div dir="rtl" style={{ minHeight: "100vh", background: C.bg, fontFamily: F }}>
-      {/* Header */}
       <div style={{
         background: "var(--card)", borderBottom: `1px solid ${C.border}`,
         padding: "1rem 1.5rem", display: "flex", alignItems: "center", gap: "1rem",
@@ -250,11 +238,9 @@ export default function WorkforcePlanningPage() {
         </div>
       </div>
 
-      {/* Content */}
       <div style={{ maxWidth: "860px", margin: "0 auto", padding: "2rem 1rem" }}>
         <StepIndicator step={step} current={step} />
 
-        {/* ── STEP 1: Current Employees ── */}
         {step === 1 && (
           <Card>
             <div style={{ marginBottom: "1.25rem" }}>
@@ -306,7 +292,6 @@ export default function WorkforcePlanningPage() {
               ))}
             </div>
 
-            {/* Add department */}
             <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
               <input
                 value={newDeptName}
@@ -347,7 +332,6 @@ export default function WorkforcePlanningPage() {
           </Card>
         )}
 
-        {/* ── STEP 2: Expected Headcount ── */}
         {step === 2 && (
           <Card>
             <div style={{ marginBottom: "1.25rem" }}>
@@ -423,7 +407,6 @@ export default function WorkforcePlanningPage() {
           </Card>
         )}
 
-        {/* ── STEP 3: Workload Analysis ── */}
         {step === 3 && (
           <Card>
             <div style={{ marginBottom: "1.25rem" }}>
@@ -436,7 +419,6 @@ export default function WorkforcePlanningPage() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
-              {/* Header */}
               <div style={{
                 display: "grid", gridTemplateColumns: "1fr 120px 160px 36px",
                 gap: "0.5rem", padding: "0.4rem 0.75rem",
@@ -505,7 +487,6 @@ export default function WorkforcePlanningPage() {
               color: C.lavender, fontWeight: 700, marginTop: "0.75rem", width: "100%",
             }}>+ إضافة مهمة</button>
 
-            {/* Summary per dept */}
             <div style={{
               marginTop: "1.25rem", background: C.lavenderLight, borderRadius: "10px", padding: "1rem",
             }}>
@@ -547,10 +528,8 @@ export default function WorkforcePlanningPage() {
           </Card>
         )}
 
-        {/* ── STEP 4: Results ── */}
         {step === 4 && results.length > 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-            {/* Summary bar */}
             <div style={{
               display: "flex", gap: "0.75rem", flexWrap: "wrap",
             }}>
@@ -570,7 +549,6 @@ export default function WorkforcePlanningPage() {
               ))}
             </div>
 
-            {/* Per-department results */}
             {results.map(r => (
               <Card key={r.deptId} style={{
                 borderRight: `4px solid ${r.status === "deficit" ? C.deficit : r.status === "surplus" ? C.surplus : C.lavender}`,
@@ -613,7 +591,6 @@ export default function WorkforcePlanningPage() {
                   </div>
                 </div>
 
-                {/* Recommendations */}
                 <div style={{ marginTop: "1rem", borderTop: `1px solid ${C.border}`, paddingTop: "0.75rem" }}>
                   <div style={{ fontSize: "0.78rem", fontWeight: 700, color: C.subtext, marginBottom: "0.5rem" }}>
                     💡 التوصيات:
@@ -636,7 +613,6 @@ export default function WorkforcePlanningPage() {
               </Card>
             ))}
 
-            {/* Action buttons */}
             <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
               <button onClick={() => { setStep(1); setResults([]); }} style={{
                 background: "var(--card)", color: C.lavender, border: `1.5px solid ${C.lavender}`,

@@ -413,7 +413,6 @@ export default function DashboardPage() {
                 onClick={() => {
                   if (confirm("هل تريد مسح جميع الإحصاءات؟")) {
                     localStorage.removeItem("usage_stats");
-                    // Clear individual ratings
                     Object.keys(localStorage)
                       .filter((k) => k.startsWith("rating_"))
                       .forEach((k) => localStorage.removeItem(k));

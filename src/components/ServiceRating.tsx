@@ -6,7 +6,7 @@ interface ServiceRatingProps {
 }
 
 interface RatingData {
-  rating: number; // 1-5
+  rating: number; 
   helpful: boolean | null;
   timestamp: number;
 }
@@ -23,7 +23,6 @@ function getStoredRating(serviceId: string): RatingData | null {
 function saveRating(serviceId: string, data: RatingData) {
   try {
     localStorage.setItem(`rating_${serviceId}`, JSON.stringify(data));
-    // Track usage stats
     const stats = getUsageStats();
     stats.ratings[serviceId] = data;
     localStorage.setItem("usage_stats", JSON.stringify(stats));
@@ -61,7 +60,6 @@ export default function ServiceRating({ serviceId, serviceName }: ServiceRatingP
   useEffect(() => {
     const stored = getStoredRating(serviceId);
     setExisting(stored);
-    // Show after 2 seconds if no rating yet
     const timer = setTimeout(() => {
       if (!stored) setVisible(true);
     }, 2000);

@@ -101,7 +101,7 @@ export default function PoliciesPage() {
             border: `1px solid ${"var(--border)"}`,
           }}
         >
-          <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4 flex-shrink-0" style={{ color: "var(--muted-foreground)" }}>
+          <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4 shrink-0" style={{ color: "var(--muted-foreground)" }}>
             <path d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z" fill="currentColor" />
           </svg>
           <input
@@ -114,7 +114,6 @@ export default function PoliciesPage() {
           />
         </div>
 
-        {/* Category filter */}
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {CATEGORIES.map((cat: any) => {
             const isActive = activeCategory === cat;
@@ -123,7 +122,7 @@ export default function PoliciesPage() {
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className="flex-shrink-0 px-3 py-1 rounded-full text-xs font-bold transition-all"
+                className="shrink-0 px-3 py-1 rounded-full text-xs font-bold transition-all"
                 style={{
                   background: isActive ? catColor : ("var(--card)"),
                   color: isActive ? "white" : ("var(--muted-foreground)"),
@@ -164,7 +163,7 @@ export default function PoliciesPage() {
               >
                 {/* Chapter badge */}
                 <div
-                  className="w-9 h-9 rounded-xl flex flex-col items-center justify-center flex-shrink-0"
+                  className="w-9 h-9 rounded-xl flex flex-col items-center justify-center shrink-0"
                   style={{ background: `${catColor}15`, border: `1px solid ${catColor}30` }}
                 >
                   <span className="text-[8px] font-bold" style={{ color: catColor }}>باب</span>
@@ -195,7 +194,7 @@ export default function PoliciesPage() {
                 <svg
                   viewBox="0 0 20 20"
                   fill="currentColor"
-                  className="w-4 h-4 flex-shrink-0 transition-transform"
+                  className="w-4 h-4 shrink-0 transition-transform"
                   style={{
                     color: catColor,
                     transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
@@ -220,7 +219,7 @@ export default function PoliciesPage() {
                       <ul className="space-y-1">
                         {policy.objectives.map((obj: any, i: any) => (
                           <li key={i} className="flex items-start gap-2 text-xs" style={{ color: "var(--muted-foreground)" }}>
-                            <span className="w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0" style={{ background: catColor }} />
+                            <span className="w-1.5 h-1.5 rounded-full mt-1 shrink-0" style={{ background: catColor }} />
                             {obj}
                           </li>
                         ))}
@@ -237,7 +236,7 @@ export default function PoliciesPage() {
                       <ul className="space-y-1">
                         {policy.policies.map((pol: any, i: any) => (
                           <li key={i} className="flex items-start gap-2 text-xs" style={{ color: "var(--muted-foreground)" }}>
-                            <span className="w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0" style={{ background: catColor }} />
+                            <span className="w-1.5 h-1.5 rounded-full mt-1 shrink-0" style={{ background: catColor }} />
                             {pol}
                           </li>
                         ))}

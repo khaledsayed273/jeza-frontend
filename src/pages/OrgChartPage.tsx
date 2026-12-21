@@ -1,7 +1,6 @@
 import { useState, useRef, useCallback, type ReactElement } from "react";
 import { useLocation } from "wouter";
 
-// ─── Color palette ────────────────────────────────────────────────────────────
 const C = {
   lavender: "var(--primary)",
   lavenderMid: "color-mix(in oklch, var(--primary) 80%, var(--foreground))",
@@ -21,7 +20,6 @@ const C = {
 
 const F = "'Cairo', 'Noto Naskh Arabic', sans-serif";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 interface OrgNode {
   id: string;
   title: string;
@@ -31,7 +29,6 @@ interface OrgNode {
   color?: string;
 }
 
-// ─── Default templates ────────────────────────────────────────────────────────
 const TEMPLATES: Record<string, OrgNode[]> = {
   startup: [
     { id: "1", title: "الرئيس التنفيذي", name: "", department: "الإدارة العليا", parentId: null, color: C.lavender },
@@ -57,14 +54,12 @@ const TEMPLATES: Record<string, OrgNode[]> = {
   ],
 };
 
-// ─── SVG Org Chart Renderer ───────────────────────────────────────────────────
 function OrgChartSVG({ nodes }: { nodes: OrgNode[] }) {
   const NODE_W = 160;
   const NODE_H = 70;
   const H_GAP = 24;
   const V_GAP = 60;
 
-  // Build tree structure
   const childrenMap: Record<string, string[]> = {};
   const nodeMap: Record<string, OrgNode> = {};
   nodes.forEach(n => {
@@ -79,14 +74,12 @@ function OrgChartSVG({ nodes }: { nodes: OrgNode[] }) {
   const root = nodes.find(n => !n.parentId);
   if (!root) return null;
 
-  // Calculate subtree widths
   const subtreeWidth = (id: string): number => {
     const children = childrenMap[id] || [];
     if (children.length === 0) return NODE_W;
     return Math.max(NODE_W, children.reduce((sum, cid) => sum + subtreeWidth(cid) + H_GAP, -H_GAP));
   };
 
-  // Calculate positions
   const positions: Record<string, { x: number; y: number }> = {};
   const calcPos = (id: string, x: number, y: number) => {
     positions[id] = { x, y };
@@ -105,12 +98,10 @@ function OrgChartSVG({ nodes }: { nodes: OrgNode[] }) {
   const padding = 40;
   calcPos(root.id, totalW / 2 + padding, padding);
 
-  // Calculate SVG dimensions
   const allPos = Object.values(positions);
   const svgW = Math.max(...allPos.map(p => p.x)) + NODE_W / 2 + padding;
   const svgH = Math.max(...allPos.map(p => p.y)) + NODE_H + padding;
 
-  // Draw lines
   const lines: ReactElement[] = [];
   nodes.forEach(n => {
     if (!n.parentId || !positions[n.id] || !positions[n.parentId]) return;
@@ -178,7 +169,6 @@ function OrgChartSVG({ nodes }: { nodes: OrgNode[] }) {
             >
               {n.title.length > 18 ? n.title.slice(0, 17) + "…" : n.title}
             </text>
-            {/* Name */}
             {n.name && (
               <text
                 x={NODE_W / 2}
@@ -211,7 +201,6 @@ function OrgChartSVG({ nodes }: { nodes: OrgNode[] }) {
   );
 }
 
-// ─── Node Editor Row ──────────────────────────────────────────────────────────
 function NodeRow({
   node,
   nodes,
@@ -347,7 +336,6 @@ function isDescendant(nodeId: string, ancestorId: string, nodes: OrgNode[]): boo
   return false;
 }
 
-// ─── Best Practices Panel ─────────────────────────────────────────────────────
 function BestPracticesPanel() {
   const practices = [
     { icon: "🎯", title: "نطاق الإشراف", desc: "المدير الواحد يُشرف على 5–8 موظفين كحد أمثل — أقل من 3 يُشير إلى ترهل إداري، أكثر من 10 يُضعف الرقابة" },
@@ -383,7 +371,6 @@ function BestPracticesPanel() {
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
 export default function OrgChartPage() {
   const [, navigate] = useLocation();
   const [nodes, setNodes] = useState<OrgNode[]>(TEMPLATES.blank);
@@ -396,7 +383,6 @@ export default function OrgChartPage() {
   }, []);
 
   const deleteNode = useCallback((id: string) => {
-    // Also delete all descendants
     const toDelete = new Set<string>();
     const collect = (nid: string) => {
       toDelete.add(nid);
@@ -445,7 +431,6 @@ export default function OrgChartPage() {
     }]);
   };
 
-  // Sort nodes by tree order for display
   const sortedNodes = (() => {
     const result: OrgNode[] = [];
     const nodeMap: Record<string, OrgNode> = {};
@@ -462,7 +447,6 @@ export default function OrgChartPage() {
     return result;
   })();
 
-  // Stats
   const totalNodes = nodes.length;
   const maxDepth = (() => {
     const nodeMap: Record<string, OrgNode> = {};
@@ -516,8 +500,6 @@ export default function OrgChartPage() {
       </div>
 
       <div style={{ maxWidth: "1100px", margin: "0 auto", padding: "1.5rem 1rem" }}>
-
-        {/* Stats bar */}
         <div style={{ display: "flex", gap: "0.75rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
           {[
             { label: "إجمالي المناصب", value: totalNodes, icon: "👥" },
@@ -535,7 +517,6 @@ export default function OrgChartPage() {
               <div style={{ fontSize: "0.72rem", color: C.muted, fontWeight: 600 }}>{s.label}</div>
             </div>
           ))}
-          {/* Span warning */}
           {avgSpan > 8 && (
             <div style={{
               flex: "0 0 auto", background: "color-mix(in oklch, var(--warning) 15%, transparent)", borderRadius: "12px",
@@ -556,7 +537,6 @@ export default function OrgChartPage() {
           )}
         </div>
 
-        {/* Template selector */}
         <div style={{
           background: C.white, borderRadius: "14px", border: `1px solid ${C.border}`,
           padding: "1rem 1.25rem", marginBottom: "1.25rem", boxShadow: C.cardShadow,
@@ -585,7 +565,6 @@ export default function OrgChartPage() {
           </div>
         </div>
 
-        {/* Tabs */}
         <div style={{
           display: "flex", gap: "0.4rem", background: C.lavenderLighter,
           borderRadius: "10px", padding: "0.3rem", marginBottom: "1.25rem",
@@ -596,7 +575,6 @@ export default function OrgChartPage() {
           <button style={tabStyle("practices")} onClick={() => setActiveTab("practices")}>🌍 أفضل الممارسات</button>
         </div>
 
-        {/* ── EDIT TAB ── */}
         {activeTab === "edit" && (
           <div style={{
             background: C.white, borderRadius: "16px", border: `1px solid ${C.border}`,
@@ -617,7 +595,6 @@ export default function OrgChartPage() {
               }}>+ إضافة منصب</button>
             </div>
 
-            {/* Column headers */}
             <div style={{
               display: "grid",
               gridTemplateColumns: "6px 1fr 1fr 1fr 1fr 60px",
@@ -659,7 +636,6 @@ export default function OrgChartPage() {
           </div>
         )}
 
-        {/* ── PREVIEW TAB ── */}
         {activeTab === "preview" && (
           <div style={{
             background: C.white, borderRadius: "16px", border: `1px solid ${C.border}`,
@@ -686,7 +662,6 @@ export default function OrgChartPage() {
               <OrgChartSVG nodes={nodes} />
             </div>
 
-            {/* Legend */}
             <div style={{ display: "flex", gap: "1rem", marginTop: "1rem", flexWrap: "wrap" }}>
               {[
                 { color: C.lavender, label: "الإدارة العليا" },
@@ -702,7 +677,6 @@ export default function OrgChartPage() {
           </div>
         )}
 
-        {/* ── BEST PRACTICES TAB ── */}
         {activeTab === "practices" && <BestPracticesPanel />}
 
       </div>

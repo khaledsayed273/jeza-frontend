@@ -2,12 +2,8 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLang } from "../contexts/LanguageContext";
-import { useTheme } from "../contexts/ThemeContext";
 import { api } from "../lib/api";
 
-// ─────────────────────────────────────────────
-// Types — End of Service
-// ─────────────────────────────────────────────
 type TerminationGroup =
   | "art53" | "art74" | "art75" | "art77" | "art79"
   | "art79bis" | "art80" | "art81" | "art82" | "art57" | "art137";
@@ -44,13 +40,7 @@ interface EosResult {
   breakdown: { label: string; labelEn: string; value: number }[];
 }
 
-// ─────────────────────────────────────────────
-// Data
-// ─────────────────────────────────────────────
 
-// ─────────────────────────────────────────────
-// Calculation Logic — End of Service
-// ─────────────────────────────────────────────
 function computeBaseGratuity(salary: number, totalYears: number): number {
   if (totalYears <= 0) return 0;
   const halfMonth = (salary / 30) * 15;
@@ -108,13 +98,7 @@ function calculateEndOfService(salary: number, years: number, months: number, da
   return { entitled: true, amount: base, percentage: 100, explanation: labels[reason]?.ar ?? "يستحق المكافأة كاملة", explanationEn: labels[reason]?.en ?? "Full gratuity is due", breakdown };
 }
 
-// ─────────────────────────────────────────────
-// Calculation Logic — Overtime (Art. 107)
-// ─────────────────────────────────────────────
-// Normal hours: 8 hrs/day, 48 hrs/week
-// Overtime rate: 1.5x = 1 hour on gross + 0.5 hour on basic
-// Hourly rate (gross) = gross salary / (30 * 8)
-// Hourly rate (basic) = basic salary / (30 * 8)
+
 function calculateOvertime(
   grossSalary: number,
   basicSalary: number,
@@ -133,12 +117,8 @@ function calculateOvertime(
   }
   const hourlyRateGross = grossSalary / (30 * 8);
   const hourlyRateBasic = basicSalary > 0 ? basicSalary / (30 * 8) : hourlyRateGross;
-  // Normal pay based on gross hourly rate (kept for reference but not shown in total)
   const normalPay = hourlyRateGross * normalHours;
-  // Overtime = 1 full hour on gross + 0.5 hour on basic (per hour of overtime)
-  // Each overtime hour = hourlyRateGross (1 hour) + hourlyRateBasic × 0.5 (half hour)
   const overtimePay = (hourlyRateGross + hourlyRateBasic * 0.5) * overtimeHours;
-  // Total = overtime pay only (not including normal pay)
   const totalPay = overtimePay;
   return {
     hourlyRateGross,
@@ -155,15 +135,7 @@ function calculateOvertime(
   };
 }
 
-// ─────────────────────────────────────────────
-// Calculation Logic — Annual Leave (Art. 109)
-// ─────────────────────────────────────────────
-// < 5 years: 21 days/year
-// >= 5 years: 30 days/year
-// Daily wage = gross salary / 30
-// Leave balance compensation = daily wage × unused days
-// Pre-departure days pay = gross salary / 30 × days worked before leaving
-// GOSI deduction for Saudi employees = gosiRate% of eligible wage (basic+housing+transport+other) per month
+
 function calculateLeave(
   grossSalary: number,
   gosiBasicSalary: number,
@@ -193,7 +165,6 @@ function calculateLeave(
   if (grossSalary <= 0) {
     return { annualEntitlement: 0, dailyWage: 0, leaveBalance: 0, compensation: 0, preDeparturePay: 0, gosiDeduction: 0, eligibleWage: 0, gosiRate: 0, netPay: 0, totalPay: 0, breakdown: [] };
   }
-  // إذا تم تحديد رصيد مخصص نستخدمه، وإلا نحسب تلقائياً وفق المادة 109 نظام العمل
   const annualEntitlement = (customAnnualBalance !== undefined && customAnnualBalance > 0)
     ? customAnnualBalance
     : (yearsOfService >= 5 ? 30 : 21);
@@ -202,7 +173,6 @@ function calculateLeave(
   const compensation = dailyWage * unusedDays;
   const preDeparturePay = dailyWage * preDepartureDays;
   const grossTotal = compensation + preDeparturePay;
-  // GOSI: employee rate% of eligible wage (basic+housing+transport+other), prorated for the days covered
   const totalDays = unusedDays + preDepartureDays;
   const eligibleWage = gosiBasicSalary + gosiHousingAllowance + gosiTransportAllowance + gosiOtherAllowances;
   const gosiRate = isSaudi ? getGosiEmployeeRate(gosiYear, gosiRatesData) : 0;
@@ -233,18 +203,6 @@ function calculateLeave(
   };
 }
 
-// ─────────────────────────────────────────────
-// GOSI Progressive Rates (for new subscribers from 1 July 2025)
-// 2024: Employee 9% + Employer 9% + SANED 0.75% on each side
-// 2025: Employee 9.5% + Employer 9.5% + SANED 0.75% on each side
-// 2026: Employee 10% + Employer 10% + SANED 0.75% on each side
-// 2027: Employee 10.5% + Employer 10.5% + SANED 0.75% on each side
-// 2028: Employee 11% + Employer 11% + SANED 0.75% on each side
-// Non-Saudi employee: 0% employee + 2% employer (occupational hazard only)
-// Eligible wage components: basic salary + housing allowance + transport allowance + other fixed allowances
-// Excluded: overtime, bonuses, commissions, performance pay, expense reimbursements
-// ─────────────────────────────────────────────
-// SANED (0.75%) applies to BOTH employee and employer sides
 
 function getGosiRates(year: number, isSaudi: boolean, gosiRatesData?: any) {
   if (!isSaudi) return { employee: 0, employer: 2, saned: 0 };
@@ -253,15 +211,13 @@ function getGosiRates(year: number, isSaudi: boolean, gosiRatesData?: any) {
   return rates;
 }
 
-// Total employee rate = insurance rate + SANED 0.75%
 function getGosiEmployeeRate(year: number, gosiRatesData?: any): number {
   const ratesMap = gosiRatesData?.rates;
   const rates = ratesMap ? { employee: ratesMap[year]?.employee ?? 10, saned: ratesMap[year]?.saned ?? 0.75 } : gosiRatesData?.rates?.[year] ?? gosiRatesData?.rates?.[2026] ?? { employee: 0, employer: 0, saned: 0 };
   return rates.employee + rates.saned;
 }
 
-// ─────────────────────────────────────────────
-// Calculation Logic — GOSI (Social Insurance)
+
 interface GosiWageComponent {
   name: string;
   nameEn: string;
@@ -273,13 +229,13 @@ interface GosiWageComponent {
 
 interface GosiResult {
   eligibleWage: number;
-  employeeShare: number;       // insurance rate only
-  employeeSanedShare: number;  // SANED 0.75% on employee
-  employeeTotalShare: number;  // insurance + SANED
-  employerShare: number;       // insurance rate only
-  employerSanedShare: number;  // SANED 0.75% on employer
-  employerTotalShare: number;  // insurance + SANED
-  ihtarMihani: number;         // 2% إخطار مهني على صاحب العمل (للسعوديين فقط)
+  employeeShare: number; 
+  employeeSanedShare: number; 
+  employeeTotalShare: number; 
+  employerShare: number;
+  employerSanedShare: number;
+  employerTotalShare: number;
+  ihtarMihani: number;
   totalContribution: number;
   employeeRate: number;
   employerRate: number;
@@ -301,15 +257,13 @@ function calculateGOSI(
   const employeeRate = rates.employee;
   const employerRate = rates.employer;
   const sanedRate = rates.saned;
-  // Employee: insurance share + SANED 0.75%
   const employeeShare = (eligibleWage * employeeRate) / 100;
   const employeeSanedShare = (eligibleWage * sanedRate) / 100;
   const employeeTotalShare = employeeShare + employeeSanedShare;
-  // Employer: insurance share + SANED 0.75%
   const employerShare = (eligibleWage * employerRate) / 100;
   const employerSanedShare = (eligibleWage * sanedRate) / 100;
   const employerTotalShare = employerShare + employerSanedShare;
-  const ihtarMihani = isSaudi ? (eligibleWage * 0.02) : 0; // 2% إخطار مهني على صاحب العمل
+  const ihtarMihani = isSaudi ? (eligibleWage * 0.02) : 0; 
   const totalContribution = employeeTotalShare + employerTotalShare;
   const components: GosiWageComponent[] = [
     { name: "الراتب الأساسي", nameEn: "Basic Salary", amount: basicSalary, isEligible: true, note: "خاضع للاشتراك", noteEn: "Subject to contribution" },
@@ -320,9 +274,6 @@ function calculateGOSI(
   return { eligibleWage, employeeShare, employeeSanedShare, employeeTotalShare, employerShare, employerSanedShare, employerTotalShare, ihtarMihani, totalContribution, employeeRate, employerRate, sanedRate, components };
 }
 
-// ─────────────────────────────────────────────
-// Main Component
-// ─────────────────────────────────────────────
 type Tab = "eos" | "overtime" | "leave" | "gosi" | "compensatory";
 
 export default function EndOfServicePage() {
@@ -338,13 +289,6 @@ export default function EndOfServicePage() {
   const TERMINATION_OPTIONS: TerminationOption[] = terminationRulesData?.terminationOptions ?? [];
   const GROUP_LABELS: Record<TerminationGroup, { ar: string; en: string }> = terminationRulesData?.groupLabels ?? {};
   const gosiRatesMap = gosiRatesData?.rates;
-  function getYearRates(y: number) {
-    if (gosiRatesMap?.[y]) return gosiRatesMap[y];
-    const fb = gosiRatesData?.rates?.[y] ?? gosiRatesData?.rates?.[2026] ?? { employee: 0, employer: 0, saned: 0 };
-    return fb;
-  }
-
-  // Purple palette (matching site theme)
 
   const inputStyle: React.CSSProperties = {
     background: "var(--input)",
@@ -368,7 +312,6 @@ export default function EndOfServicePage() {
     display: "block",
   };
 
-  // ── EOS State ──
   const [eosSalary, setEosSalary] = useState("");
   const [eosYears, setEosYears] = useState("");
   const [eosMonths, setEosMonths] = useState("");
@@ -410,7 +353,6 @@ export default function EndOfServicePage() {
     setSelectedGroup(""); setSelectedReason(""); setEosResult(null); setEosErrors({}); setEosDeduction(""); setEosBonus("");
   }
 
-  // ── Overtime State ──
   const [otGrossSalary, setOtGrossSalary] = useState("");
   const [otBasicSalary, setOtBasicSalary] = useState("");
   const [otNormalHours, setOtNormalHours] = useState("");
@@ -438,7 +380,6 @@ export default function EndOfServicePage() {
 
   function handleOtReset() { setOtGrossSalary(""); setOtBasicSalary(""); setOtNormalHours(""); setOtOvertimeHours(""); setOtResult(null); setOtErrors({}); }
 
-  // ── Leave State ──
   const [lvSalary, setLvSalary] = useState("");
   const [lvGosiBasic, setLvGosiBasic] = useState("");
   const [lvGosiHousing, setLvGosiHousing] = useState("");
@@ -449,7 +390,6 @@ export default function EndOfServicePage() {
   const [lvPreDepartureDays, setLvPreDepartureDays] = useState("");
   const [lvIsSaudi, setLvIsSaudi] = useState(false);
   const [lvGosiYear, setLvGosiYear] = useState(2026);
-  // رصيد الإجازة السنوية: "auto" = تلقائي حسب سنوات الخدمة، "21" / "30" / "custom" = مخصص
   const [lvLeaveMode, setLvLeaveMode] = useState<"auto" | "21" | "30" | "custom">("auto");
   const [lvCustomBalance, setLvCustomBalance] = useState("");
   const [lvResult, setLvResult] = useState<ReturnType<typeof calculateLeave> | null>(null);
@@ -471,13 +411,11 @@ export default function EndOfServicePage() {
 
   function handleLvCalculate() {
     if (!validateLv()) return;
-    // حساب الرصيد السنوي المخصص
     let customBalance: number | undefined = undefined;
     if (lvLeaveMode === "21") customBalance = 21;
     else if (lvLeaveMode === "30") customBalance = 30;
     else if (lvLeaveMode === "custom" && lvCustomBalance && Number(lvCustomBalance) > 0)
       customBalance = Number(lvCustomBalance);
-    // إذا كان الوضع تلقائيًا نترك customBalance = undefined ليحسب تلقائياً حسب سنوات الخدمة
     setLvResult(calculateLeave(
       Number(lvSalary),
       Number(lvGosiBasic) || 0,
@@ -497,7 +435,6 @@ export default function EndOfServicePage() {
 
   function handleLvReset() { setLvSalary(""); setLvGosiBasic(""); setLvGosiHousing(""); setLvGosiTransport(""); setLvGosiOther(""); setLvYears(""); setLvUnusedDays(""); setLvPreDepartureDays(""); setLvIsSaudi(false); setLvGosiYear(2026); setLvLeaveMode("auto"); setLvCustomBalance(""); setLvResult(null); setLvErrors({}); setLvDeduction(""); setLvBonus(""); }
 
-  // ── GOSI State ──
   const [gosiBasic, setGosiBasic] = useState("");
   const [gosiHousing, setGosiHousing] = useState("");
   const [gosiTransport, setGosiTransport] = useState("");
@@ -531,7 +468,6 @@ export default function EndOfServicePage() {
 
   function handleGosiReset() { setGosiBasic(""); setGosiHousing(""); setGosiTransport(""); setGosiOther(""); setGosiIsSaudi(true); setGosiYear(2026); setGosiResult(null); setGosiErrors({}); }
 
-  // ── Compensatory Leave State ──
   const [compDays, setCompDays] = useState("");
   const [compHours, setCompHours] = useState("");
   interface CompResult {
@@ -549,17 +485,14 @@ export default function EndOfServicePage() {
     const days = Number(compDays) || 0;
     const hours = Number(compHours) || 0;
     if (days <= 0 && hours <= 0) return;
-    // أيام العمل × 1.5 = أيام الإجازة التعويضية
     const rawCompDays = days * 1.5;
     const compDaysInt = Math.floor(rawCompDays);
-    const compDaysFrac = rawCompDays - compDaysInt; // 0 أو 0.5
-    const compDaysHours = compDaysFrac > 0 ? Math.round(compDaysFrac * 8) : 0; // 0.5 يوم = 4 ساعات
-    // ساعات العمل الإضافي × 1.5 = ساعات الإجازة التعويضية
+    const compDaysFrac = rawCompDays - compDaysInt; 
+    const compDaysHours = compDaysFrac > 0 ? Math.round(compDaysFrac * 8) : 0;
     const rawCompHours = hours * 1.5;
     const compHoursInt = Math.floor(rawCompHours);
-    const compHoursFrac = rawCompHours - compHoursInt; // 0 أو 0.5
-    const compHoursMin = compHoursFrac > 0 ? 30 : 0; // 0.5 ساعة = 30 دقيقة
-    // المجموع الكلي: تحويل ساعات الأيام إلى ساعات وجمعها مع ساعات العمل الإضافي
+    const compHoursFrac = rawCompHours - compHoursInt; 
+    const compHoursMin = compHoursFrac > 0 ? 30 : 0; 
     const totalHoursAll = compDaysInt * 8 + compDaysHours + compHoursInt + (compHoursMin > 0 ? 0.5 : 0);
     const totalDaysFull = Math.floor(totalHoursAll / 8);
     const remHours = totalHoursAll - totalDaysFull * 8;
@@ -594,7 +527,6 @@ export default function EndOfServicePage() {
 
   function handleCompReset() { setCompDays(""); setCompHours(""); setCompResult(null); }
 
-  // ── Tab config ──
   const tabs: { id: Tab; labelAr: string; labelEn: string; color: string; colorDim: string; colorBorder: string }[] = [
     { id: "eos", labelAr: "مكافأة نهاية الخدمة", labelEn: "End-of-Service", color: "var(--accent)", colorDim: "oklch(0.62 0.20 55 / 0.12)", colorBorder: "oklch(0.62 0.20 55 / 0.35)" },
     { id: "overtime", labelAr: "العمل الإضافي", labelEn: "Overtime", color: "var(--primary)", colorDim: "color-mix(in oklch, var(--primary) 12%, transparent)", colorBorder: "var(--border)" },
@@ -607,7 +539,6 @@ export default function EndOfServicePage() {
 
   return (
     <div dir={dir} style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Cairo', sans-serif" }}>
-      {/* ── Header ── */}
       <div
         className="sticky top-0 z-20 flex items-center gap-3 px-5 py-3"
         style={{ background: "var(--background)", borderBottom: `1px solid ${"var(--border)"}`, backdropFilter: "blur(12px)" }}
@@ -636,7 +567,7 @@ export default function EndOfServicePage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className="flex-shrink-0 px-4 py-2.5 rounded-2xl font-bold text-xs transition-all"
+              className="shrink-0 px-4 py-2.5 rounded-2xl font-bold text-xs transition-all"
               style={{
                 background: activeTab === tab.id ? tab.colorDim : ("var(--card)"),
                 border: `1.5px solid ${activeTab === tab.id ? tab.colorBorder : "var(--border)"}`,
@@ -649,10 +580,9 @@ export default function EndOfServicePage() {
           ))}
         </div>
 
-        {/* ── Legal Notice ── */}
         <div className="rounded-2xl px-4 py-3 mb-5 flex items-start gap-3" style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)", border: `1px solid ${"var(--border)"}` }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color: "var(--primary)" }}>
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--primary)" }}>
+            <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
           </svg>
           <p className="text-xs leading-relaxed" style={{ color: "var(--primary)" }}>
             {t("النتائج استرشادية وفق نظام العمل السعودي. يُنصح بمراجعة متخصص قانوني للحالات الخاصة.", "Results are indicative per Saudi Labor Law. Consult a legal specialist for special cases.")}
@@ -660,505 +590,482 @@ export default function EndOfServicePage() {
         </div>
 
         <AnimatePresence mode="wait">
-          {/* ════════════════════════════════════════
-              TAB 1: End of Service
-          ════════════════════════════════════════ */}
           {activeTab === "eos" && (
             <motion.div key="eos" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
               <div className="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
-              {/* العمود الأيمن: الإدخالات */}
-              <div>
-              <div className="rounded-3xl p-5 mb-5" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-                {/* Salary */}
-                <div className="mb-4">
-                  <label style={labelStyle}>{t("الراتب الإجمالي قبل خصم التأمينات (ريال)", "Total Salary Before Insurance Deductions (SAR)")}</label>
-                  <input type="number" min="0" placeholder={t("مثال: 8000", "e.g. 8000")} value={eosSalary} onChange={(e) => setEosSalary(e.target.value)} style={{ ...inputStyle, borderColor: eosErrors.salary ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
-                  {eosErrors.salary && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{eosErrors.salary}</p>}
-                </div>
-                {/* Service Duration */}
-                <div className="mb-4">
-                  <label style={labelStyle}>{t("مدة الخدمة", "Service Duration")}</label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { label: t("سنوات", "Years"), val: eosYears, set: setEosYears, max: undefined },
-                      { label: t("أشهر", "Months"), val: eosMonths, set: setEosMonths, max: 11 },
-                      { label: t("أيام", "Days"), val: eosDays, set: setEosDays, max: 30 },
-                    ].map((f) => (
-                      <div key={f.label}>
-                        <label style={{ ...labelStyle, fontSize: "0.72rem" }}>{f.label}</label>
-                        <input type="number" min="0" max={f.max} placeholder="0" value={f.val} onChange={(e) => f.set(e.target.value)} style={{ ...inputStyle, borderColor: eosErrors.service ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
+                <div>
+                  <div className="rounded-3xl p-5 mb-5" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
+                    <div className="mb-4">
+                      <label style={labelStyle}>{t("الراتب الإجمالي قبل خصم التأمينات (ريال)", "Total Salary Before Insurance Deductions (SAR)")}</label>
+                      <input type="number" min="0" placeholder={t("مثال: 8000", "e.g. 8000")} value={eosSalary} onChange={(e) => setEosSalary(e.target.value)} style={{ ...inputStyle, borderColor: eosErrors.salary ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
+                      {eosErrors.salary && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{eosErrors.salary}</p>}
+                    </div>
+                    <div className="mb-4">
+                      <label style={labelStyle}>{t("مدة الخدمة", "Service Duration")}</label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { label: t("سنوات", "Years"), val: eosYears, set: setEosYears, max: undefined },
+                          { label: t("أشهر", "Months"), val: eosMonths, set: setEosMonths, max: 11 },
+                          { label: t("أيام", "Days"), val: eosDays, set: setEosDays, max: 30 },
+                        ].map((f) => (
+                          <div key={f.label}>
+                            <label style={{ ...labelStyle, fontSize: "0.72rem" }}>{f.label}</label>
+                            <input type="number" min="0" max={f.max} placeholder="0" value={f.val} onChange={(e) => f.set(e.target.value)} style={{ ...inputStyle, borderColor: eosErrors.service ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                  {eosErrors.service && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{eosErrors.service}</p>}
-                </div>
-                {/* Group */}
-                <div className="mb-3">
-                  <label style={labelStyle}>{t("المادة النظامية لإنهاء العقد", "Legal Article for Termination")}</label>
-                  <select value={selectedGroup} onChange={(e) => { setSelectedGroup(e.target.value as TerminationGroup | ""); setSelectedReason(""); }} style={{ ...inputStyle, borderColor: eosErrors.reason ? "oklch(0.58 0.20 25)" : "var(--border)", cursor: "pointer" }}>
-                    <option value="">{t("— اختر المادة —", "— Select Article —")}</option>
-                    {groups.map((g) => <option key={g} value={g}>{lang === "ar" ? GROUP_LABELS[g].ar : GROUP_LABELS[g].en}</option>)}
-                  </select>
-                </div>
-                {/* Reason */}
-                <AnimatePresence>
-                  {selectedGroup && optionsForGroup.length > 0 && (
-                    <motion.div className="mb-4" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
-                      <label style={labelStyle}>{t("سبب الإنهاء", "Termination Reason")}</label>
-                      <select value={selectedReason} onChange={(e) => setSelectedReason(e.target.value as TerminationReason)} style={{ ...inputStyle, borderColor: eosErrors.reason ? "oklch(0.58 0.20 25)" : "var(--border)", cursor: "pointer" }}>
-                        <option value="">{t("— اختر السبب —", "— Select Reason —")}</option>
-                        {optionsForGroup.map((opt) => <option key={opt.value} value={opt.value}>{lang === "ar" ? opt.labelAr : opt.labelEn}</option>)}
+                      {eosErrors.service && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{eosErrors.service}</p>}
+                    </div>
+                    {/* Group */}
+                    <div className="mb-3">
+                      <label style={labelStyle}>{t("المادة النظامية لإنهاء العقد", "Legal Article for Termination")}</label>
+                      <select value={selectedGroup} onChange={(e) => { setSelectedGroup(e.target.value as TerminationGroup | ""); setSelectedReason(""); }} style={{ ...inputStyle, borderColor: eosErrors.reason ? "oklch(0.58 0.20 25)" : "var(--border)", cursor: "pointer" }}>
+                        <option value="">{t("— اختر المادة —", "— Select Article —")}</option>
+                        {groups.map((g) => <option key={g} value={g}>{lang === "ar" ? GROUP_LABELS[g].ar : GROUP_LABELS[g].en}</option>)}
                       </select>
-                      {eosErrors.reason && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{eosErrors.reason}</p>}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-                {/* Adjustments: Deduction + Bonus */}
-                <div className="mb-4 rounded-2xl p-4" style={{ background: "var(--secondary)", border: `1px solid ${"var(--border)"}` }}>
-                  <p className="text-xs font-bold mb-3" style={{ color: "var(--muted-foreground)" }}>⚙️ {t("تعديلات اختيارية على المكافأة", "Optional Adjustments to Gratuity")}</p>
-                  <div className="grid grid-cols-2 gap-3">
-                    {/* Deduction */}
-                    <div className="rounded-xl p-3" style={{ background: "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${"oklch(0.58 0.20 25)"}25` }}>
-                      <label style={{ ...labelStyle, color: "oklch(0.58 0.20 25)" }}>➖ {t("خصم (ريال)", "Deduction (SAR)")}</label>
-                      <input
-                        type="number"
-                        min="0"
-                        placeholder={t("مثال: 500", "e.g. 500")}
-                        value={eosDeduction}
-                        onChange={(e) => setEosDeduction(e.target.value)}
-                        style={{ ...inputStyle, borderColor: parseFloat(eosDeduction) > 0 ? "oklch(0.58 0.20 25)" : "var(--border)" }}
-                      />
-                      {parseFloat(eosDeduction) > 0 && (
-                        <p className="text-[11px] mt-1 font-bold" style={{ color: "oklch(0.58 0.20 25)" }}>سيُخصم {parseFloat(eosDeduction).toLocaleString("ar-SA")} {t("ريال", "SAR")}</p>
-                      )}
                     </div>
-                    {/* Bonus */}
-                    <div className="rounded-xl p-3" style={{ background: "oklch(0.60 0.18 145 / 0.12)", border: `1px solid ${"var(--success)"}25` }}>
-                      <label style={{ ...labelStyle, color: "var(--success)" }}>➕ {t("مبلغ إضافي (ريال)", "Bonus (SAR)")}</label>
-                      <input
-                        type="number"
-                        min="0"
-                        placeholder={t("مثال: 300", "e.g. 300")}
-                        value={eosBonus}
-                        onChange={(e) => setEosBonus(e.target.value)}
-                        style={{ ...inputStyle, borderColor: parseFloat(eosBonus) > 0 ? "var(--success)" : "var(--border)" }}
-                      />
-                      {parseFloat(eosBonus) > 0 && (
-                        <p className="text-[11px] mt-1 font-bold" style={{ color: "var(--success)" }}>سيُضاف {parseFloat(eosBonus).toLocaleString("ar-SA")} {t("ريال", "SAR")}</p>
+                    {/* Reason */}
+                    <AnimatePresence>
+                      {selectedGroup && optionsForGroup.length > 0 && (
+                        <motion.div className="mb-4" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+                          <label style={labelStyle}>{t("سبب الإنهاء", "Termination Reason")}</label>
+                          <select value={selectedReason} onChange={(e) => setSelectedReason(e.target.value as TerminationReason)} style={{ ...inputStyle, borderColor: eosErrors.reason ? "oklch(0.58 0.20 25)" : "var(--border)", cursor: "pointer" }}>
+                            <option value="">{t("— اختر السبب —", "— Select Reason —")}</option>
+                            {optionsForGroup.map((opt) => <option key={opt.value} value={opt.value}>{lang === "ar" ? opt.labelAr : opt.labelEn}</option>)}
+                          </select>
+                          {eosErrors.reason && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{eosErrors.reason}</p>}
+                        </motion.div>
                       )}
+                    </AnimatePresence>
+                    {/* Adjustments: Deduction + Bonus */}
+                    <div className="mb-4 rounded-2xl p-4" style={{ background: "var(--secondary)", border: `1px solid ${"var(--border)"}` }}>
+                      <p className="text-xs font-bold mb-3" style={{ color: "var(--muted-foreground)" }}>⚙️ {t("تعديلات اختيارية على المكافأة", "Optional Adjustments to Gratuity")}</p>
+                      <div className="grid grid-cols-2 gap-3">
+                        {/* Deduction */}
+                        <div className="rounded-xl p-3" style={{ background: "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${"oklch(0.58 0.20 25)"}25` }}>
+                          <label style={{ ...labelStyle, color: "oklch(0.58 0.20 25)" }}>➖ {t("خصم (ريال)", "Deduction (SAR)")}</label>
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder={t("مثال: 500", "e.g. 500")}
+                            value={eosDeduction}
+                            onChange={(e) => setEosDeduction(e.target.value)}
+                            style={{ ...inputStyle, borderColor: parseFloat(eosDeduction) > 0 ? "oklch(0.58 0.20 25)" : "var(--border)" }}
+                          />
+                          {parseFloat(eosDeduction) > 0 && (
+                            <p className="text-[11px] mt-1 font-bold" style={{ color: "oklch(0.58 0.20 25)" }}>سيُخصم {parseFloat(eosDeduction).toLocaleString("ar-SA")} {t("ريال", "SAR")}</p>
+                          )}
+                        </div>
+                        <div className="rounded-xl p-3" style={{ background: "oklch(0.60 0.18 145 / 0.12)", border: `1px solid ${"var(--success)"}25` }}>
+                          <label style={{ ...labelStyle, color: "var(--success)" }}>➕ {t("مبلغ إضافي (ريال)", "Bonus (SAR)")}</label>
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder={t("مثال: 300", "e.g. 300")}
+                            value={eosBonus}
+                            onChange={(e) => setEosBonus(e.target.value)}
+                            style={{ ...inputStyle, borderColor: parseFloat(eosBonus) > 0 ? "var(--success)" : "var(--border)" }}
+                          />
+                          {parseFloat(eosBonus) > 0 && (
+                            <p className="text-[11px] mt-1 font-bold" style={{ color: "var(--success)" }}>سيُضاف {parseFloat(eosBonus).toLocaleString("ar-SA")} {t("ريال", "SAR")}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex gap-3 mt-2">
+                      <motion.button onClick={handleEosCalculate} className="flex-1 py-3 rounded-2xl font-black text-sm" style={{ background: `linear-gradient(135deg, ${"var(--accent)"}, oklch(0.70 0.16 75))`, color: "oklch(0.10 0.02 55)", fontFamily: "'Cairo', sans-serif", boxShadow: `0 4px 20px ${"var(--accent)"}40` }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                        {t("احسب المكافأة", "Calculate Gratuity")}
+                      </motion.button>
+                      <motion.button onClick={handleEosReset} className="px-5 py-3 rounded-2xl font-bold text-sm" style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)", border: `1px solid ${"var(--border)"}`, color: "var(--muted-foreground)", fontFamily: "'Cairo', sans-serif" }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                        {t("مسح", "Reset")}
+                      </motion.button>
                     </div>
                   </div>
                 </div>
-                {/* Buttons */}
-                <div className="flex gap-3 mt-2">
-                  <motion.button onClick={handleEosCalculate} className="flex-1 py-3 rounded-2xl font-black text-sm" style={{ background: `linear-gradient(135deg, ${"var(--accent)"}, oklch(0.70 0.16 75))`, color: "oklch(0.10 0.02 55)", fontFamily: "'Cairo', sans-serif", boxShadow: `0 4px 20px ${"var(--accent)"}40` }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                    {t("احسب المكافأة", "Calculate Gratuity")}
-                  </motion.button>
-                  <motion.button onClick={handleEosReset} className="px-5 py-3 rounded-2xl font-bold text-sm" style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)", border: `1px solid ${"var(--border)"}`, color: "var(--muted-foreground)", fontFamily: "'Cairo', sans-serif" }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                    {t("مسح", "Reset")}
-                  </motion.button>
-                </div>
-              </div>{/* نهاية rounded-3xl - EOS inputs */}
-              </div>{/* نهاية العمود الأيمن - EOS */}
-              {/* العمود الأيسر: النتائج */}
-              <div>
-              {/* EOS Result */}
-              <AnimatePresence>
-                {eosResult !== null && (
-                  <motion.div id="eos-result" className="rounded-3xl p-5 mb-8" style={{ background: "var(--card)", border: `2px solid ${eosResult.entitled ? "oklch(0.62 0.20 55 / 0.35)" : "oklch(0.58 0.20 25 / 0.35)"}` }} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                    <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-4 text-xs font-bold" style={{ background: eosResult.entitled ? "oklch(0.62 0.20 55 / 0.12)" : "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${eosResult.entitled ? "oklch(0.62 0.20 55 / 0.35)" : "oklch(0.58 0.20 25 / 0.35)"}`, color: eosResult.entitled ? "var(--accent)" : "oklch(0.58 0.20 25)" }}>
-                      {eosResult.entitled ? (
-                        <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><polyline points="20 6 9 17 4 12"/></svg>{t("يستحق مكافأة نهاية الخدمة", "Entitled to End-of-Service Gratuity")}</>
-                      ) : (
-                        <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>{t("لا يستحق مكافأة نهاية الخدمة", "Not Entitled to End-of-Service Gratuity")}</>
-                      )}
-                    </div>
-                    <p className="text-sm mb-4 leading-relaxed" style={{ color: "var(--muted-foreground)" }}>{lang === "ar" ? eosResult.explanation : eosResult.explanationEn}</p>
-                    {eosResult.entitled && (
-                      <>
-                        {eosResult.breakdown.length > 0 && (
-                          <div className="mb-4">
-                            <p className="text-xs font-bold mb-2" style={{ color: "var(--muted-foreground)" }}>{t("تفاصيل الحساب الأساسي", "Base Calculation Breakdown")}</p>
-                            <div className="flex flex-col gap-2">
-                              {eosResult.breakdown.map((item, i) => (
-                                <div key={i} className="flex items-center justify-between rounded-xl px-4 py-2.5" style={{ background: "var(--secondary)" }}>
-                                  <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{lang === "ar" ? item.label : item.labelEn}</span>
-                                  <span className="text-sm font-black" style={{ color: "var(--accent)" }}>{item.value.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {eosResult.percentage < 100 && (
-                          <div className="rounded-xl px-4 py-2.5 mb-4 flex items-center justify-between" style={{ background: "oklch(0.62 0.20 55 / 0.10)", border: "1px solid oklch(0.62 0.20 55 / 0.3)" }}>
-                            <span className="text-xs font-bold" style={{ color: "var(--accent)" }}>{t("نسبة الاستحقاق المطبّقة", "Applied Entitlement Percentage")}</span>
-                            <span className="text-lg font-black" style={{ color: "var(--accent)" }}>{eosResult.percentage}%</span>
-                          </div>
-                        )}
-                        {/* Adjustments rows */}
-                        {(parseFloat(eosDeduction) > 0 || parseFloat(eosBonus) > 0) && (
-                          <div className="rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between" style={{ background: "oklch(0.62 0.20 55 / 0.12)", border: `1px solid ${"oklch(0.62 0.20 55 / 0.35)"}` }}>
-                            <span className="text-xs font-bold" style={{ color: "var(--muted-foreground)" }}>{t("المبلغ قبل التعديل", "Amount Before Adjustment")}</span>
-                            <span className="text-sm font-black" style={{ color: "var(--accent)" }}>{eosResult.amount.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
-                          </div>
-                        )}
-                        {parseFloat(eosDeduction) > 0 && (
-                          <div className="rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between" style={{ background: "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${"oklch(0.58 0.20 25)"}30` }}>
-                            <span className="text-xs font-bold" style={{ color: "oklch(0.58 0.20 25)" }}>{t("خصم إضافي", "Additional Deduction")}</span>
-                            <span className="text-sm font-black" style={{ color: "oklch(0.58 0.20 25)" }}>− {parseFloat(eosDeduction).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
-                          </div>
-                        )}
-                        {parseFloat(eosBonus) > 0 && (
-                          <div className="rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between" style={{ background: "oklch(0.60 0.18 145 / 0.12)", border: `1px solid ${"var(--success)"}30` }}>
-                            <span className="text-xs font-bold" style={{ color: "var(--success)" }}>{t("مبلغ إضافي", "Additional Bonus")}</span>
-                            <span className="text-sm font-black" style={{ color: "var(--success)" }}>+ {parseFloat(eosBonus).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
-                          </div>
-                        )}
-                        <div className="rounded-2xl px-5 py-4 text-center" style={{ background: `linear-gradient(135deg, ${"oklch(0.62 0.20 55 / 0.12)"}, oklch(0.70 0.16 75 / 0.08))`, border: `2px solid ${"oklch(0.62 0.20 55 / 0.35)"}` }}>
-                          <p className="text-xs font-bold mb-1" style={{ color: "var(--muted-foreground)" }}>
-                            {(parseFloat(eosDeduction) > 0 || parseFloat(eosBonus) > 0) ? t("المبلغ النهائي بعد التعديلات", "Final Amount After Adjustments") : t("إجمالي مكافأة نهاية الخدمة", "Total End-of-Service Gratuity")}
-                          </p>
-                          <p className="text-4xl font-black" style={{ color: (eosResult.amount - (parseFloat(eosDeduction) || 0) + (parseFloat(eosBonus) || 0)) < 0 ? "oklch(0.58 0.20 25)" : "var(--accent)", fontFamily: "'Cairo', sans-serif" }}>
-                            {(eosResult.amount - (parseFloat(eosDeduction) || 0) + (parseFloat(eosBonus) || 0)).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </p>
-                          <p className="text-sm font-bold mt-1" style={{ color: "var(--accent)", opacity: 0.7 }}>{t("ريال سعودي", "Saudi Riyals")}</p>
+                <div>
+                  <AnimatePresence>
+                    {eosResult !== null && (
+                      <motion.div id="eos-result" className="rounded-3xl p-5 mb-8" style={{ background: "var(--card)", border: `2px solid ${eosResult.entitled ? "oklch(0.62 0.20 55 / 0.35)" : "oklch(0.58 0.20 25 / 0.35)"}` }} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
+                        <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-4 text-xs font-bold" style={{ background: eosResult.entitled ? "oklch(0.62 0.20 55 / 0.12)" : "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${eosResult.entitled ? "oklch(0.62 0.20 55 / 0.35)" : "oklch(0.58 0.20 25 / 0.35)"}`, color: eosResult.entitled ? "var(--accent)" : "oklch(0.58 0.20 25)" }}>
+                          {eosResult.entitled ? (
+                            <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><polyline points="20 6 9 17 4 12" /></svg>{t("يستحق مكافأة نهاية الخدمة", "Entitled to End-of-Service Gratuity")}</>
+                          ) : (
+                            <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>{t("لا يستحق مكافأة نهاية الخدمة", "Not Entitled to End-of-Service Gratuity")}</>
+                          )}
                         </div>
-                      </>
+                        <p className="text-sm mb-4 leading-relaxed" style={{ color: "var(--muted-foreground)" }}>{lang === "ar" ? eosResult.explanation : eosResult.explanationEn}</p>
+                        {eosResult.entitled && (
+                          <>
+                            {eosResult.breakdown.length > 0 && (
+                              <div className="mb-4">
+                                <p className="text-xs font-bold mb-2" style={{ color: "var(--muted-foreground)" }}>{t("تفاصيل الحساب الأساسي", "Base Calculation Breakdown")}</p>
+                                <div className="flex flex-col gap-2">
+                                  {eosResult.breakdown.map((item, i) => (
+                                    <div key={i} className="flex items-center justify-between rounded-xl px-4 py-2.5" style={{ background: "var(--secondary)" }}>
+                                      <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{lang === "ar" ? item.label : item.labelEn}</span>
+                                      <span className="text-sm font-black" style={{ color: "var(--accent)" }}>{item.value.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {eosResult.percentage < 100 && (
+                              <div className="rounded-xl px-4 py-2.5 mb-4 flex items-center justify-between" style={{ background: "oklch(0.62 0.20 55 / 0.10)", border: "1px solid oklch(0.62 0.20 55 / 0.3)" }}>
+                                <span className="text-xs font-bold" style={{ color: "var(--accent)" }}>{t("نسبة الاستحقاق المطبّقة", "Applied Entitlement Percentage")}</span>
+                                <span className="text-lg font-black" style={{ color: "var(--accent)" }}>{eosResult.percentage}%</span>
+                              </div>
+                            )}
+                            {(parseFloat(eosDeduction) > 0 || parseFloat(eosBonus) > 0) && (
+                              <div className="rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between" style={{ background: "oklch(0.62 0.20 55 / 0.12)", border: `1px solid ${"oklch(0.62 0.20 55 / 0.35)"}` }}>
+                                <span className="text-xs font-bold" style={{ color: "var(--muted-foreground)" }}>{t("المبلغ قبل التعديل", "Amount Before Adjustment")}</span>
+                                <span className="text-sm font-black" style={{ color: "var(--accent)" }}>{eosResult.amount.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
+                              </div>
+                            )}
+                            {parseFloat(eosDeduction) > 0 && (
+                              <div className="rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between" style={{ background: "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${"oklch(0.58 0.20 25)"}30` }}>
+                                <span className="text-xs font-bold" style={{ color: "oklch(0.58 0.20 25)" }}>{t("خصم إضافي", "Additional Deduction")}</span>
+                                <span className="text-sm font-black" style={{ color: "oklch(0.58 0.20 25)" }}>− {parseFloat(eosDeduction).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
+                              </div>
+                            )}
+                            {parseFloat(eosBonus) > 0 && (
+                              <div className="rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between" style={{ background: "oklch(0.60 0.18 145 / 0.12)", border: `1px solid ${"var(--success)"}30` }}>
+                                <span className="text-xs font-bold" style={{ color: "var(--success)" }}>{t("مبلغ إضافي", "Additional Bonus")}</span>
+                                <span className="text-sm font-black" style={{ color: "var(--success)" }}>+ {parseFloat(eosBonus).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
+                              </div>
+                            )}
+                            <div className="rounded-2xl px-5 py-4 text-center" style={{ background: `linear-gradient(135deg, ${"oklch(0.62 0.20 55 / 0.12)"}, oklch(0.70 0.16 75 / 0.08))`, border: `2px solid ${"oklch(0.62 0.20 55 / 0.35)"}` }}>
+                              <p className="text-xs font-bold mb-1" style={{ color: "var(--muted-foreground)" }}>
+                                {(parseFloat(eosDeduction) > 0 || parseFloat(eosBonus) > 0) ? t("المبلغ النهائي بعد التعديلات", "Final Amount After Adjustments") : t("إجمالي مكافأة نهاية الخدمة", "Total End-of-Service Gratuity")}
+                              </p>
+                              <p className="text-4xl font-black" style={{ color: (eosResult.amount - (parseFloat(eosDeduction) || 0) + (parseFloat(eosBonus) || 0)) < 0 ? "oklch(0.58 0.20 25)" : "var(--accent)", fontFamily: "'Cairo', sans-serif" }}>
+                                {(eosResult.amount - (parseFloat(eosDeduction) || 0) + (parseFloat(eosBonus) || 0)).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </p>
+                              <p className="text-sm font-bold mt-1" style={{ color: "var(--accent)", opacity: 0.7 }}>{t("ريال سعودي", "Saudi Riyals")}</p>
+                            </div>
+                          </>
+                        )}
+                      </motion.div>
                     )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              </div>{/* نهاية العمود الأيسر - EOS */}
-              </div>{/* نهاية lg:grid - EOS */}
+                  </AnimatePresence>
+                </div>
+              </div>
             </motion.div>
           )}
 
-          {/* ════════════════════════════════════════
-              TAB 2: Overtime
-          ════════════════════════════════════════ */}
           {activeTab === "overtime" && (
             <motion.div key="overtime" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
               <div className="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
-              <div>
-              <div className="rounded-3xl p-5 mb-5" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-                <div className="rounded-xl px-4 py-3 mb-4 flex items-start gap-2" style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)", border: `1px solid ${"var(--border)"}` }}>
-                  <p className="text-xs leading-relaxed" style={{ color: "var(--primary)" }}>
-                    {t("وفق المادة 107: الساعة الإضافية = ساعة كاملة على الإجمالي + نصف ساعة على الأساسي. الأجر الساعي = الراتب ÷ (30 × 8).", "Per Art. 107: Each overtime hour = 1 hour on gross + 0.5 hour on basic. Hourly rate = salary ÷ (30 × 8).")}
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  <div>
-                    <label style={labelStyle}>{t("الراتب الإجمالي قبل خصم التأمينات (ريال)", "Gross Salary before deductions (SAR)")}</label>
-                    <input type="number" min="0" placeholder={t("مثال: 10000", "e.g. 10000")} value={otGrossSalary} onChange={(e) => setOtGrossSalary(e.target.value)} style={{ ...inputStyle, borderColor: otErrors.grossSalary ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
-                    {otErrors.grossSalary && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{otErrors.grossSalary}</p>}
+                <div>
+                  <div className="rounded-3xl p-5 mb-5" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
+                    <div className="rounded-xl px-4 py-3 mb-4 flex items-start gap-2" style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)", border: `1px solid ${"var(--border)"}` }}>
+                      <p className="text-xs leading-relaxed" style={{ color: "var(--primary)" }}>
+                        {t("وفق المادة 107: الساعة الإضافية = ساعة كاملة على الإجمالي + نصف ساعة على الأساسي. الأجر الساعي = الراتب ÷ (30 × 8).", "Per Art. 107: Each overtime hour = 1 hour on gross + 0.5 hour on basic. Hourly rate = salary ÷ (30 × 8).")}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 mb-4">
+                      <div>
+                        <label style={labelStyle}>{t("الراتب الإجمالي قبل خصم التأمينات (ريال)", "Gross Salary before deductions (SAR)")}</label>
+                        <input type="number" min="0" placeholder={t("مثال: 10000", "e.g. 10000")} value={otGrossSalary} onChange={(e) => setOtGrossSalary(e.target.value)} style={{ ...inputStyle, borderColor: otErrors.grossSalary ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
+                        {otErrors.grossSalary && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{otErrors.grossSalary}</p>}
+                      </div>
+                      <div>
+                        <label style={labelStyle}>{t("الراتب الأساسي (ريال)", "Basic Salary (SAR)")}</label>
+                        <input type="number" min="0" placeholder={t("مثال: 7000", "e.g. 7000")} value={otBasicSalary} onChange={(e) => setOtBasicSalary(e.target.value)} style={{ ...inputStyle, borderColor: otErrors.basicSalary ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
+                        {otErrors.basicSalary && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{otErrors.basicSalary}</p>}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 mb-4">
+                      <div>
+                        <label style={labelStyle}>{t("ساعات العمل العادية", "Normal Working Hours")}</label>
+                        <input type="number" min="0" placeholder="0" value={otNormalHours} onChange={(e) => setOtNormalHours(e.target.value)} style={inputStyle} />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>{t("ساعات العمل الإضافي", "Overtime Hours")}</label>
+                        <input type="number" min="0" placeholder="0" value={otOvertimeHours} onChange={(e) => setOtOvertimeHours(e.target.value)} style={{ ...inputStyle, borderColor: otErrors.hours ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
+                        {otErrors.hours && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{otErrors.hours}</p>}
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <motion.button onClick={handleOtCalculate} className="flex-1 py-3 rounded-2xl font-black text-sm" style={{ background: `linear-gradient(135deg, ${"var(--primary)"}, var(--primary))`, color: "white", fontFamily: "'Cairo', sans-serif", boxShadow: `0 4px 20px ${"var(--primary)"}40` }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                        {t("احسب الأجر", "Calculate Pay")}
+                      </motion.button>
+                      <motion.button onClick={handleOtReset} className="px-5 py-3 rounded-2xl font-bold text-sm" style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)", border: `1px solid ${"var(--border)"}`, color: "var(--muted-foreground)", fontFamily: "'Cairo', sans-serif" }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                        {t("مسح", "Reset")}
+                      </motion.button>
+                    </div>
                   </div>
-                  <div>
-                    <label style={labelStyle}>{t("الراتب الأساسي (ريال)", "Basic Salary (SAR)")}</label>
-                    <input type="number" min="0" placeholder={t("مثال: 7000", "e.g. 7000")} value={otBasicSalary} onChange={(e) => setOtBasicSalary(e.target.value)} style={{ ...inputStyle, borderColor: otErrors.basicSalary ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
-                    {otErrors.basicSalary && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{otErrors.basicSalary}</p>}
-                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  <div>
-                    <label style={labelStyle}>{t("ساعات العمل العادية", "Normal Working Hours")}</label>
-                    <input type="number" min="0" placeholder="0" value={otNormalHours} onChange={(e) => setOtNormalHours(e.target.value)} style={inputStyle} />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>{t("ساعات العمل الإضافي", "Overtime Hours")}</label>
-                    <input type="number" min="0" placeholder="0" value={otOvertimeHours} onChange={(e) => setOtOvertimeHours(e.target.value)} style={{ ...inputStyle, borderColor: otErrors.hours ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
-                    {otErrors.hours && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{otErrors.hours}</p>}
-                  </div>
-                </div>
-                <div className="flex gap-3">
-                  <motion.button onClick={handleOtCalculate} className="flex-1 py-3 rounded-2xl font-black text-sm" style={{ background: `linear-gradient(135deg, ${"var(--primary)"}, var(--primary))`, color: "white", fontFamily: "'Cairo', sans-serif", boxShadow: `0 4px 20px ${"var(--primary)"}40` }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                    {t("احسب الأجر", "Calculate Pay")}
-                  </motion.button>
-                  <motion.button onClick={handleOtReset} className="px-5 py-3 rounded-2xl font-bold text-sm" style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)", border: `1px solid ${"var(--border)"}`, color: "var(--muted-foreground)", fontFamily: "'Cairo', sans-serif" }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                    {t("مسح", "Reset")}
-                  </motion.button>
-                </div>
-              </div>{/* نهاية rounded-3xl - OT inputs */}
-              </div>{/* نهاية عمود الإدخالات - OT */}
-              <div>{/* عمود النتائج - OT */}
-              <AnimatePresence>
-                {otResult !== null && otResult.totalPay >= 0 && (
-                  <motion.div id="ot-result" className="rounded-3xl p-5 mb-8" style={{ background: "var(--card)", border: `2px solid ${"var(--border)"}` }} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                    <p className="text-xs font-bold mb-3" style={{ color: "var(--muted-foreground)" }}>{t("تفاصيل الحساب", "Calculation Breakdown")}</p>
-                    <div className="flex flex-col gap-2 mb-4">
-                      {otResult.breakdown.map((item, i) => (
-                        <div key={i} className="flex items-center justify-between rounded-xl px-4 py-2.5" style={{ background: "var(--secondary)" }}>
-                          <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{lang === "ar" ? item.label : item.labelEn}</span>
-                          <span className="text-sm font-black" style={{ color: "var(--primary)" }}>{item.value.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
+                <div>
+                  <AnimatePresence>
+                    {otResult !== null && otResult.totalPay >= 0 && (
+                      <motion.div id="ot-result" className="rounded-3xl p-5 mb-8" style={{ background: "var(--card)", border: `2px solid ${"var(--border)"}` }} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
+                        <p className="text-xs font-bold mb-3" style={{ color: "var(--muted-foreground)" }}>{t("تفاصيل الحساب", "Calculation Breakdown")}</p>
+                        <div className="flex flex-col gap-2 mb-4">
+                          {otResult.breakdown.map((item, i) => (
+                            <div key={i} className="flex items-center justify-between rounded-xl px-4 py-2.5" style={{ background: "var(--secondary)" }}>
+                              <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{lang === "ar" ? item.label : item.labelEn}</span>
+                              <span className="text-sm font-black" style={{ color: "var(--primary)" }}>{item.value.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                    <div className="rounded-2xl px-5 py-4 text-center" style={{ background: `linear-gradient(135deg, ${"color-mix(in oklch, var(--primary) 12%, transparent)"}, color-mix(in oklch, var(--primary) 8%, transparent))`, border: `2px solid ${"var(--border)"}` }}>
-                      <p className="text-xs font-bold mb-1" style={{ color: "var(--muted-foreground)" }}>{t("إجمالي أجر الساعات الإضافية", "Total Overtime Pay")}</p>
-                      <p className="text-4xl font-black" style={{ color: "var(--primary)", fontFamily: "'Cairo', sans-serif" }}>{otResult.totalPay.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                      <p className="text-sm font-bold mt-1" style={{ color: "var(--primary)", opacity: 0.7 }}>{t("ريال سعودي", "Saudi Riyals")}</p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              </div>{/* نهاية عمود النتائج - OT */}
-              </div>{/* نهاية lg:grid - OT */}
+                        <div className="rounded-2xl px-5 py-4 text-center" style={{ background: `linear-gradient(135deg, ${"color-mix(in oklch, var(--primary) 12%, transparent)"}, color-mix(in oklch, var(--primary) 8%, transparent))`, border: `2px solid ${"var(--border)"}` }}>
+                          <p className="text-xs font-bold mb-1" style={{ color: "var(--muted-foreground)" }}>{t("إجمالي أجر الساعات الإضافية", "Total Overtime Pay")}</p>
+                          <p className="text-4xl font-black" style={{ color: "var(--primary)", fontFamily: "'Cairo', sans-serif" }}>{otResult.totalPay.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                          <p className="text-sm font-bold mt-1" style={{ color: "var(--primary)", opacity: 0.7 }}>{t("ريال سعودي", "Saudi Riyals")}</p>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
             </motion.div>
           )}
 
-          {/* ════════════════════════════════════════
-              TAB 3: Annual Leave
-          ════════════════════════════════════════ */}
           {activeTab === "leave" && (
             <motion.div key="leave" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
               <div className="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
-              <div>
-              <div className="rounded-3xl p-5 mb-5" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-                <div className="rounded-xl px-4 py-3 mb-4 flex items-start gap-2" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
-                  <p className="text-xs leading-relaxed" style={{ color: "oklch(0.55 0.22 220)" }}>
-                    {t("وفق المادة 109 من نظام العمل: 21 يوم سنوياً للخدمة أقل من 5 سنوات، و30 يوماً للخدمة 5 سنوات فأكثر. الأجر اليومي = الراتب الشهري ÷ 30.", "Per Art. 109: 21 days/year for service < 5 years, 30 days/year for 5+ years. Daily wage = monthly salary ÷ 30.")}
-                  </p>
-                </div>
-                <div className="mb-3">
-                  <label style={labelStyle}>{t("الراتب الإجمالي (ريال)", "Gross Salary (SAR)")}</label>
-                  <input type="number" min="0" placeholder={t("مثال: 8000", "e.g. 8000")} value={lvSalary} onChange={(e) => setLvSalary(e.target.value)} style={{ ...inputStyle, borderColor: lvErrors.salary ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
-                  {lvErrors.salary && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{lvErrors.salary}</p>}
-                </div>
+                <div>
+                  <div className="rounded-3xl p-5 mb-5" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
+                    <div className="rounded-xl px-4 py-3 mb-4 flex items-start gap-2" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
+                      <p className="text-xs leading-relaxed" style={{ color: "oklch(0.55 0.22 220)" }}>
+                        {t("وفق المادة 109 من نظام العمل: 21 يوم سنوياً للخدمة أقل من 5 سنوات، و30 يوماً للخدمة 5 سنوات فأكثر. الأجر اليومي = الراتب الشهري ÷ 30.", "Per Art. 109: 21 days/year for service < 5 years, 30 days/year for 5+ years. Daily wage = monthly salary ÷ 30.")}
+                      </p>
+                    </div>
+                    <div className="mb-3">
+                      <label style={labelStyle}>{t("الراتب الإجمالي (ريال)", "Gross Salary (SAR)")}</label>
+                      <input type="number" min="0" placeholder={t("مثال: 8000", "e.g. 8000")} value={lvSalary} onChange={(e) => setLvSalary(e.target.value)} style={{ ...inputStyle, borderColor: lvErrors.salary ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
+                      {lvErrors.salary && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{lvErrors.salary}</p>}
+                    </div>
 
-                {/* ─── رصيد الإجازة السنوية ─── */}
-                <div className="mb-4">
-                  <label style={labelStyle}>{t("رصيد الإجازة السنوية", "Annual Leave Balance")}</label>
-                  <div className="grid grid-cols-4 gap-2 mb-2">
-                    {([
-                      { key: "auto", labelAr: "تلقائي", labelEn: "Auto", hint: t("حسب سنوات الخدمة", "By service years") },
-                      { key: "21",   labelAr: "21 يوم", labelEn: "21 days", hint: t("خدمة < 5 سنوات", "Service < 5 yrs") },
-                      { key: "30",   labelAr: "30 يوم", labelEn: "30 days", hint: t("خدمة ≥ 5 سنوات", "Service ≥ 5 yrs") },
-                      { key: "custom", labelAr: "مخصص", labelEn: "Custom", hint: t("أي رقم", "Any number") },
-                    ] as const).map(({ key, labelAr, labelEn, hint }) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setLvLeaveMode(key)}
-                        className="py-2 px-1 rounded-xl text-center transition-all"
-                        style={{
-                          background: lvLeaveMode === key ? "oklch(0.55 0.22 220)" : "var(--secondary)",
-                          border: `1.5px solid ${lvLeaveMode === key ? "oklch(0.55 0.22 220)" : "var(--border)"}`,
-                          color: lvLeaveMode === key ? "white" : "var(--muted-foreground)",
-                          fontFamily: "'Cairo', sans-serif",
-                          cursor: "pointer",
-                        }}
-                      >
-                        <p className="text-xs font-black">{lang === "ar" ? labelAr : labelEn}</p>
-                        <p className="text-[9px] mt-0.5" style={{ opacity: 0.75 }}>{hint}</p>
-                      </button>
-                    ))}
-                  </div>
-                  {lvLeaveMode === "auto" && (
-                    <div className="rounded-xl px-3 py-2" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
-                      <p className="text-[11px]" style={{ color: "oklch(0.55 0.22 220)" }}>
-                        {t(
-                          "ℹ️ سيتم تحديد الرصيد تلقائياً: 21 يوم إذا كانت سنوات الخدمة أقل من 5، و 30 يوماً إذا كانت 5 سنوات فأكثر (المادة 109 نظام العمل)",
-                          "ℹ️ Balance auto-calculated: 21 days if service < 5 years, 30 days if 5+ years (Art. 109 Labor Law)"
-                        )}
-                      </p>
+                    <div className="mb-4">
+                      <label style={labelStyle}>{t("رصيد الإجازة السنوية", "Annual Leave Balance")}</label>
+                      <div className="grid grid-cols-4 gap-2 mb-2">
+                        {([
+                          { key: "auto", labelAr: "تلقائي", labelEn: "Auto", hint: t("حسب سنوات الخدمة", "By service years") },
+                          { key: "21", labelAr: "21 يوم", labelEn: "21 days", hint: t("خدمة < 5 سنوات", "Service < 5 yrs") },
+                          { key: "30", labelAr: "30 يوم", labelEn: "30 days", hint: t("خدمة ≥ 5 سنوات", "Service ≥ 5 yrs") },
+                          { key: "custom", labelAr: "مخصص", labelEn: "Custom", hint: t("أي رقم", "Any number") },
+                        ] as const).map(({ key, labelAr, labelEn, hint }) => (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setLvLeaveMode(key)}
+                            className="py-2 px-1 rounded-xl text-center transition-all"
+                            style={{
+                              background: lvLeaveMode === key ? "oklch(0.55 0.22 220)" : "var(--secondary)",
+                              border: `1.5px solid ${lvLeaveMode === key ? "oklch(0.55 0.22 220)" : "var(--border)"}`,
+                              color: lvLeaveMode === key ? "white" : "var(--muted-foreground)",
+                              fontFamily: "'Cairo', sans-serif",
+                              cursor: "pointer",
+                            }}
+                          >
+                            <p className="text-xs font-black">{lang === "ar" ? labelAr : labelEn}</p>
+                            <p className="text-[9px] mt-0.5" style={{ opacity: 0.75 }}>{hint}</p>
+                          </button>
+                        ))}
+                      </div>
+                      {lvLeaveMode === "auto" && (
+                        <div className="rounded-xl px-3 py-2" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
+                          <p className="text-[11px]" style={{ color: "oklch(0.55 0.22 220)" }}>
+                            {t(
+                              "ℹ️ سيتم تحديد الرصيد تلقائياً: 21 يوم إذا كانت سنوات الخدمة أقل من 5، و 30 يوماً إذا كانت 5 سنوات فأكثر (المادة 109 نظام العمل)",
+                              "ℹ️ Balance auto-calculated: 21 days if service < 5 years, 30 days if 5+ years (Art. 109 Labor Law)"
+                            )}
+                          </p>
+                        </div>
+                      )}
+                      {lvLeaveMode === "21" && (
+                        <div className="rounded-xl px-3 py-2" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
+                          <p className="text-[11px]" style={{ color: "oklch(0.55 0.22 220)" }}>
+                            {t("ℹ️ سيتم استخدام 21 يوماً كرصيد سنوي ثابت بغض النظر عن سنوات الخدمة", "ℹ️ Fixed 21 days annual balance regardless of service years")}
+                          </p>
+                        </div>
+                      )}
+                      {lvLeaveMode === "30" && (
+                        <div className="rounded-xl px-3 py-2" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
+                          <p className="text-[11px]" style={{ color: "oklch(0.55 0.22 220)" }}>
+                            {t("ℹ️ سيتم استخدام 30 يوماً كرصيد سنوي ثابت بغض النظر عن سنوات الخدمة", "ℹ️ Fixed 30 days annual balance regardless of service years")}
+                          </p>
+                        </div>
+                      )}
+                      {lvLeaveMode === "custom" && (
+                        <div>
+                          <input
+                            type="number"
+                            min="1"
+                            max="365"
+                            placeholder={t("مثال: 25 يوم", "e.g. 25 days")}
+                            value={lvCustomBalance}
+                            onChange={(e) => setLvCustomBalance(e.target.value)}
+                            style={{ ...inputStyle, borderColor: "oklch(0.55 0.22 220)" }}
+                          />
+                          <p className="text-[10px] mt-1" style={{ color: "var(--muted-foreground)" }}>
+                            {t("أدخل عدد أيام الإجازة السنوية المحددة في عقد العمل (مثل: 25 أو 28 أو أي رقم آخر)", "Enter the annual leave days specified in the employment contract (e.g. 25, 28, or any number)")}
+                          </p>
+                        </div>
+                      )}
                     </div>
-                  )}
-                  {lvLeaveMode === "21" && (
-                    <div className="rounded-xl px-3 py-2" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
-                      <p className="text-[11px]" style={{ color: "oklch(0.55 0.22 220)" }}>
-                        {t("ℹ️ سيتم استخدام 21 يوماً كرصيد سنوي ثابت بغض النظر عن سنوات الخدمة", "ℹ️ Fixed 21 days annual balance regardless of service years")}
-                      </p>
-                    </div>
-                  )}
-                  {lvLeaveMode === "30" && (
-                    <div className="rounded-xl px-3 py-2" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
-                      <p className="text-[11px]" style={{ color: "oklch(0.55 0.22 220)" }}>
-                        {t("ℹ️ سيتم استخدام 30 يوماً كرصيد سنوي ثابت بغض النظر عن سنوات الخدمة", "ℹ️ Fixed 30 days annual balance regardless of service years")}
-                      </p>
-                    </div>
-                  )}
-                  {lvLeaveMode === "custom" && (
-                    <div>
-                      <input
-                        type="number"
-                        min="1"
-                        max="365"
-                        placeholder={t("مثال: 25 يوم", "e.g. 25 days")}
-                        value={lvCustomBalance}
-                        onChange={(e) => setLvCustomBalance(e.target.value)}
-                        style={{ ...inputStyle, borderColor: "oklch(0.55 0.22 220)" }}
-                      />
-                      <p className="text-[10px] mt-1" style={{ color: "var(--muted-foreground)" }}>
-                        {t("أدخل عدد أيام الإجازة السنوية المحددة في عقد العمل (مثل: 25 أو 28 أو أي رقم آخر)", "Enter the annual leave days specified in the employment contract (e.g. 25, 28, or any number)")}
-                      </p>
-                    </div>
-                  )}
-                </div>
-                <div className="mb-4 flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: lvIsSaudi ? "oklch(0.55 0.22 220 / 0.12)" : "var(--secondary)", border: `1px solid ${lvIsSaudi ? "oklch(0.55 0.22 220 / 0.35)" : "var(--border)"}`, cursor: "pointer" }} onClick={() => setLvIsSaudi(!lvIsSaudi)}>
-                  <div className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0" style={{ background: lvIsSaudi ? "oklch(0.55 0.22 220)" : "transparent", border: `2px solid ${lvIsSaudi ? "oklch(0.55 0.22 220)" : "var(--border)"}` }}>
-                    {lvIsSaudi && <svg viewBox="0 0 12 12" fill="none" className="w-3 h-3"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold" style={{ color: lvIsSaudi ? "oklch(0.55 0.22 220)" : "var(--muted-foreground)" }}>{t("العامل سعودي — تطبيق خصم التأمينات", "Saudi Employee — Apply GOSI deduction")}</p>
-                    <p className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>{t("يخصم نسبة الموظف من الأجر الخاضع للاشتراك بنسبة أيام الإجازة", "Deducts employee GOSI rate from eligible wage prorated for leave days")}</p>
-                  </div>
-                </div>
-                {lvIsSaudi && (
-                  <>
-                    <div className="rounded-xl px-4 py-2.5 mb-3" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
-                      <p className="text-xs font-bold" style={{ color: "oklch(0.55 0.22 220)" }}>{t("الأجر الخاضع للاشتراك (مكونات GOSI)", "Eligible Wage for GOSI (components)")}</p>
-                      <p className="text-[10px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{t("اختياري — لحساب خصم التأمينات من بدل الإجازة", "Optional — to calculate GOSI deduction from leave pay")}</p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 mb-3">
-                      <div>
-                        <label style={labelStyle}>{t("الراتب الأساسي (ريال)", "Basic Salary (SAR)")}</label>
-                        <input type="number" min="0" placeholder={t("مثال: 5000", "e.g. 5000")} value={lvGosiBasic} onChange={(e) => setLvGosiBasic(e.target.value)} style={inputStyle} />
+                    <div className="mb-4 flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: lvIsSaudi ? "oklch(0.55 0.22 220 / 0.12)" : "var(--secondary)", border: `1px solid ${lvIsSaudi ? "oklch(0.55 0.22 220 / 0.35)" : "var(--border)"}`, cursor: "pointer" }} onClick={() => setLvIsSaudi(!lvIsSaudi)}>
+                      <div className="w-5 h-5 rounded-md flex items-center justify-center shrink-0" style={{ background: lvIsSaudi ? "oklch(0.55 0.22 220)" : "transparent", border: `2px solid ${lvIsSaudi ? "oklch(0.55 0.22 220)" : "var(--border)"}` }}>
+                        {lvIsSaudi && <svg viewBox="0 0 12 12" fill="none" className="w-3 h-3"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                       </div>
                       <div>
-                        <label style={labelStyle}>{t("بدل السكن (ريال)", "Housing Allowance (SAR)")}</label>
-                        <input type="number" min="0" placeholder="0" value={lvGosiHousing} onChange={(e) => setLvGosiHousing(e.target.value)} style={inputStyle} />
+                        <p className="text-sm font-bold" style={{ color: lvIsSaudi ? "oklch(0.55 0.22 220)" : "var(--muted-foreground)" }}>{t("العامل سعودي — تطبيق خصم التأمينات", "Saudi Employee — Apply GOSI deduction")}</p>
+                        <p className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>{t("يخصم نسبة الموظف من الأجر الخاضع للاشتراك بنسبة أيام الإجازة", "Deducts employee GOSI rate from eligible wage prorated for leave days")}</p>
+                      </div>
+                    </div>
+                    {lvIsSaudi && (
+                      <>
+                        <div className="rounded-xl px-4 py-2.5 mb-3" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
+                          <p className="text-xs font-bold" style={{ color: "oklch(0.55 0.22 220)" }}>{t("الأجر الخاضع للاشتراك (مكونات GOSI)", "Eligible Wage for GOSI (components)")}</p>
+                          <p className="text-[10px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{t("اختياري — لحساب خصم التأمينات من بدل الإجازة", "Optional — to calculate GOSI deduction from leave pay")}</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 mb-3">
+                          <div>
+                            <label style={labelStyle}>{t("الراتب الأساسي (ريال)", "Basic Salary (SAR)")}</label>
+                            <input type="number" min="0" placeholder={t("مثال: 5000", "e.g. 5000")} value={lvGosiBasic} onChange={(e) => setLvGosiBasic(e.target.value)} style={inputStyle} />
+                          </div>
+                          <div>
+                            <label style={labelStyle}>{t("بدل السكن (ريال)", "Housing Allowance (SAR)")}</label>
+                            <input type="number" min="0" placeholder="0" value={lvGosiHousing} onChange={(e) => setLvGosiHousing(e.target.value)} style={inputStyle} />
+                          </div>
+                          <div>
+                            <label style={labelStyle}>{t("بدل النقل (ريال)", "Transport Allowance (SAR)")}</label>
+                            <input type="number" min="0" placeholder="0" value={lvGosiTransport} onChange={(e) => setLvGosiTransport(e.target.value)} style={inputStyle} />
+                          </div>
+                          <div>
+                            <label style={labelStyle}>{t("بدلات ثابتة أخرى (ريال)", "Other Fixed Allowances (SAR)")}</label>
+                            <input type="number" min="0" placeholder="0" value={lvGosiOther} onChange={(e) => setLvGosiOther(e.target.value)} style={inputStyle} />
+                          </div>
+                        </div>
+                        <div className="mb-4">
+                          <label style={labelStyle}>{t("سنة الاشتراك", "Subscription Year")}</label>
+                          <select value={lvGosiYear} onChange={(e) => setLvGosiYear(Number(e.target.value))} style={{ ...inputStyle, cursor: "pointer" }}>
+                            {[2024, 2025, 2026, 2027, 2028].map(y => (
+                              <option key={y} value={y}>{y} — {t(`موظف ${(gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).employee + (gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).saned}% + صاحب عمل ${(gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).employer + (gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).saned}%`, `Employee ${(gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).employee + (gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).saned}% + Employer ${(gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).employer + (gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).saned}%`)}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </>
+                    )}
+                    <div className="grid grid-cols-2 gap-3 mb-4">
+                      <div>
+                        <label style={labelStyle}>{t("سنوات الخدمة", "Years of Service")}</label>
+                        <input type="number" min="0" placeholder="0" value={lvYears} onChange={(e) => setLvYears(e.target.value)} style={{ ...inputStyle, borderColor: lvErrors.years ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
+                        {lvErrors.years && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{lvErrors.years}</p>}
                       </div>
                       <div>
-                        <label style={labelStyle}>{t("بدل النقل (ريال)", "Transport Allowance (SAR)")}</label>
-                        <input type="number" min="0" placeholder="0" value={lvGosiTransport} onChange={(e) => setLvGosiTransport(e.target.value)} style={inputStyle} />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>{t("بدلات ثابتة أخرى (ريال)", "Other Fixed Allowances (SAR)")}</label>
-                        <input type="number" min="0" placeholder="0" value={lvGosiOther} onChange={(e) => setLvGosiOther(e.target.value)} style={inputStyle} />
+                        <label style={labelStyle}>{t("رصيد الإجازة غير المستخدمة (يوم)", "Unused Leave Balance (days)")}</label>
+                        <input type="number" min="0" placeholder="0" value={lvUnusedDays} onChange={(e) => setLvUnusedDays(e.target.value)} style={{ ...inputStyle, borderColor: lvErrors.days ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
+                        {lvErrors.days && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{lvErrors.days}</p>}
                       </div>
                     </div>
                     <div className="mb-4">
-                      <label style={labelStyle}>{t("سنة الاشتراك", "Subscription Year")}</label>
-                      <select value={lvGosiYear} onChange={(e) => setLvGosiYear(Number(e.target.value))} style={{ ...inputStyle, cursor: "pointer" }}>
-                        {[2024, 2025, 2026, 2027, 2028].map(y => (
-                          <option key={y} value={y}>{y} — {t(`موظف ${(gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).employee + (gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).saned}% + صاحب عمل ${(gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).employer + (gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).saned}%`, `Employee ${(gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).employee + (gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).saned}% + Employer ${(gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).employer + (gosiRatesData?.rates?.[y] ?? { employee: 0, employer: 0, saned: 0 }).saned}%`)}</option>
-                        ))}
-                      </select>
+                      <label style={labelStyle}>{t("أيام العمل قبل المغادرة (اختياري)", "Days Worked Before Leaving (optional)")}</label>
+                      <input type="number" min="0" placeholder="0" value={lvPreDepartureDays} onChange={(e) => setLvPreDepartureDays(e.target.value)} style={inputStyle} />
+                      <p className="text-[10px] mt-1" style={{ color: "var(--muted-foreground)" }}>{t("أيام الشهر الجزئي التي عمل فيها العامل قبل مغادرته للإجازة", "Partial month days worked before going on leave")}</p>
                     </div>
-                  </>
-                )}
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  <div>
-                    <label style={labelStyle}>{t("سنوات الخدمة", "Years of Service")}</label>
-                    <input type="number" min="0" placeholder="0" value={lvYears} onChange={(e) => setLvYears(e.target.value)} style={{ ...inputStyle, borderColor: lvErrors.years ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
-                    {lvErrors.years && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{lvErrors.years}</p>}
-                  </div>
-                  <div>
-                    <label style={labelStyle}>{t("رصيد الإجازة غير المستخدمة (يوم)", "Unused Leave Balance (days)")}</label>
-                    <input type="number" min="0" placeholder="0" value={lvUnusedDays} onChange={(e) => setLvUnusedDays(e.target.value)} style={{ ...inputStyle, borderColor: lvErrors.days ? "oklch(0.58 0.20 25)" : "var(--border)" }} />
-                    {lvErrors.days && <p className="text-[11px] mt-1" style={{ color: "oklch(0.58 0.20 25)" }}>{lvErrors.days}</p>}
-                  </div>
-                </div>
-                <div className="mb-4">
-                  <label style={labelStyle}>{t("أيام العمل قبل المغادرة (اختياري)", "Days Worked Before Leaving (optional)")}</label>
-                  <input type="number" min="0" placeholder="0" value={lvPreDepartureDays} onChange={(e) => setLvPreDepartureDays(e.target.value)} style={inputStyle} />
-                  <p className="text-[10px] mt-1" style={{ color: "var(--muted-foreground)" }}>{t("أيام الشهر الجزئي التي عمل فيها العامل قبل مغادرته للإجازة", "Partial month days worked before going on leave")}</p>
-                </div>
-                {/* Adjustments: Deduction + Bonus */}
-                <div className="mb-4 rounded-2xl p-4" style={{ background: "var(--secondary)", border: `1px solid ${"var(--border)"}` }}>
-                  <p className="text-xs font-bold mb-3" style={{ color: "var(--muted-foreground)" }}>⚙️ {t("تعديلات اختيارية على بدل الإجازة", "Optional Adjustments to Leave Pay")}</p>
-                  <div className="grid grid-cols-2 gap-3">
-                    {/* Deduction */}
-                    <div className="rounded-xl p-3" style={{ background: "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${"oklch(0.58 0.20 25)"}25` }}>
-                      <label style={{ ...labelStyle, color: "oklch(0.58 0.20 25)" }}>➖ {t("خصم (ريال)", "Deduction (SAR)")}</label>
-                      <input
-                        type="number"
-                        min="0"
-                        placeholder={t("مثال: 500", "e.g. 500")}
-                        value={lvDeduction}
-                        onChange={(e) => setLvDeduction(e.target.value)}
-                        style={{ ...inputStyle, borderColor: parseFloat(lvDeduction) > 0 ? "oklch(0.58 0.20 25)" : "var(--border)" }}
-                      />
-                      {parseFloat(lvDeduction) > 0 && (
-                        <p className="text-[11px] mt-1 font-bold" style={{ color: "oklch(0.58 0.20 25)" }}>سيُخصم {parseFloat(lvDeduction).toLocaleString("ar-SA")} {t("ريال", "SAR")}</p>
-                      )}
-                    </div>
-                    {/* Bonus */}
-                    <div className="rounded-xl p-3" style={{ background: "oklch(0.60 0.18 145 / 0.12)", border: `1px solid ${"var(--success)"}25` }}>
-                      <label style={{ ...labelStyle, color: "var(--success)" }}>➕ {t("مبلغ إضافي (ريال)", "Bonus (SAR)")}</label>
-                      <input
-                        type="number"
-                        min="0"
-                        placeholder={t("مثال: 300", "e.g. 300")}
-                        value={lvBonus}
-                        onChange={(e) => setLvBonus(e.target.value)}
-                        style={{ ...inputStyle, borderColor: parseFloat(lvBonus) > 0 ? "var(--success)" : "var(--border)" }}
-                      />
-                      {parseFloat(lvBonus) > 0 && (
-                        <p className="text-[11px] mt-1 font-bold" style={{ color: "var(--success)" }}>سيُضاف {parseFloat(lvBonus).toLocaleString("ar-SA")} {t("ريال", "SAR")}</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex gap-3">
-                  <motion.button onClick={handleLvCalculate} className="flex-1 py-3 rounded-2xl font-black text-sm" style={{ background: `linear-gradient(135deg, ${"oklch(0.55 0.22 220)"}, oklch(0.45 0.22 220))`, color: "white", fontFamily: "'Cairo', sans-serif", boxShadow: `0 4px 20px ${"oklch(0.55 0.22 220)"}40` }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                    {t("احسب تعويض الإجازة", "Calculate Leave Compensation")}
-                  </motion.button>
-                  <motion.button onClick={handleLvReset} className="px-5 py-3 rounded-2xl font-bold text-sm" style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)", border: `1px solid ${"var(--border)"}`, color: "var(--muted-foreground)", fontFamily: "'Cairo', sans-serif" }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                    {t("مسح", "Reset")}
-                  </motion.button>
-                </div>
-              </div>{/* نهاية rounded-3xl - Leave inputs */}
-              </div>{/* نهاية عمود الإدخالات - Leave */}
-              <div>{/* عمود النتائج - Leave */}
-              <AnimatePresence>
-                {lvResult !== null && (
-                  <motion.div id="lv-result" className="rounded-3xl p-5 mb-8" style={{ background: "var(--card)", border: `2px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                    <p className="text-xs font-bold mb-3" style={{ color: "var(--muted-foreground)" }}>{t("تفاصيل الحساب", "Calculation Breakdown")}</p>
-                    <div className="flex flex-col gap-2 mb-4">
-                      {lvResult.breakdown.map((item, i) => (
-                        <div key={i} className="flex items-center justify-between rounded-xl px-4 py-2.5" style={{ background: item.isDeduction ? "oklch(0.95 0.03 20)" : "var(--secondary)", border: item.isDeduction ? "1px solid oklch(0.85 0.08 20)" : "none" }}>
-                          <span className="text-xs" style={{ color: item.isDeduction ? "oklch(0.58 0.20 25)" : "var(--muted-foreground)" }}>{lang === "ar" ? item.label : item.labelEn}</span>
-                          <span className="text-sm font-black" style={{ color: item.isDeduction ? "oklch(0.58 0.20 25)" : "oklch(0.55 0.22 220)" }}>
-                            {i === 0 ? `${item.value} ${t("يوم", "days")}` : `${item.isDeduction ? "-" : "+"}${item.value.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${t("ريال", "SAR")}`}
-                          </span>
+                    <div className="mb-4 rounded-2xl p-4" style={{ background: "var(--secondary)", border: `1px solid ${"var(--border)"}` }}>
+                      <p className="text-xs font-bold mb-3" style={{ color: "var(--muted-foreground)" }}>⚙️ {t("تعديلات اختيارية على بدل الإجازة", "Optional Adjustments to Leave Pay")}</p>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="rounded-xl p-3" style={{ background: "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${"oklch(0.58 0.20 25)"}25` }}>
+                          <label style={{ ...labelStyle, color: "oklch(0.58 0.20 25)" }}>➖ {t("خصم (ريال)", "Deduction (SAR)")}</label>
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder={t("مثال: 500", "e.g. 500")}
+                            value={lvDeduction}
+                            onChange={(e) => setLvDeduction(e.target.value)}
+                            style={{ ...inputStyle, borderColor: parseFloat(lvDeduction) > 0 ? "oklch(0.58 0.20 25)" : "var(--border)" }}
+                          />
+                          {parseFloat(lvDeduction) > 0 && (
+                            <p className="text-[11px] mt-1 font-bold" style={{ color: "oklch(0.58 0.20 25)" }}>سيُخصم {parseFloat(lvDeduction).toLocaleString("ar-SA")} {t("ريال", "SAR")}</p>
+                          )}
                         </div>
-                      ))}
+                        <div className="rounded-xl p-3" style={{ background: "oklch(0.60 0.18 145 / 0.12)", border: `1px solid ${"var(--success)"}25` }}>
+                          <label style={{ ...labelStyle, color: "var(--success)" }}>➕ {t("مبلغ إضافي (ريال)", "Bonus (SAR)")}</label>
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder={t("مثال: 300", "e.g. 300")}
+                            value={lvBonus}
+                            onChange={(e) => setLvBonus(e.target.value)}
+                            style={{ ...inputStyle, borderColor: parseFloat(lvBonus) > 0 ? "var(--success)" : "var(--border)" }}
+                          />
+                          {parseFloat(lvBonus) > 0 && (
+                            <p className="text-[11px] mt-1 font-bold" style={{ color: "var(--success)" }}>سيُضاف {parseFloat(lvBonus).toLocaleString("ar-SA")} {t("ريال", "SAR")}</p>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    {/* Adjustments rows */}
-                    {(parseFloat(lvDeduction) > 0 || parseFloat(lvBonus) > 0) && (
-                      <div className="flex items-center justify-between rounded-xl px-4 py-2.5 mb-3" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
-                        <span className="text-xs font-bold" style={{ color: "var(--muted-foreground)" }}>{t("المبلغ قبل التعديل", "Amount Before Adjustment")}</span>
-                        <span className="text-sm font-black" style={{ color: "oklch(0.55 0.22 220)" }}>{lvResult.netPay.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
-                      </div>
-                    )}
-                    {parseFloat(lvDeduction) > 0 && (
-                      <div className="flex items-center justify-between rounded-xl px-4 py-2.5 mb-3" style={{ background: "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${"oklch(0.58 0.20 25)"}30` }}>
-                        <span className="text-xs font-bold" style={{ color: "oklch(0.58 0.20 25)" }}>{t("خصم إضافي", "Additional Deduction")}</span>
-                        <span className="text-sm font-black" style={{ color: "oklch(0.58 0.20 25)" }}>− {parseFloat(lvDeduction).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
-                      </div>
-                    )}
-                    {parseFloat(lvBonus) > 0 && (
-                      <div className="flex items-center justify-between rounded-xl px-4 py-2.5 mb-3" style={{ background: "oklch(0.60 0.18 145 / 0.12)", border: `1px solid ${"var(--success)"}30` }}>
-                        <span className="text-xs font-bold" style={{ color: "var(--success)" }}>{t("مبلغ إضافي", "Additional Bonus")}</span>
-                        <span className="text-sm font-black" style={{ color: "var(--success)" }}>+ {parseFloat(lvBonus).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
-                      </div>
-                    )}
-                    <div className="rounded-2xl px-5 py-4 text-center" style={{ background: `linear-gradient(135deg, ${"oklch(0.55 0.22 220 / 0.12)"}, oklch(0.45 0.22 220 / 0.08))`, border: `2px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
-                      {lvResult.gosiDeduction > 0 && (
-                        <p className="text-xs font-semibold mb-2" style={{ color: "oklch(0.58 0.20 25)" }}>
-                          {t(`خصم التأمينات: ${lvResult.gosiDeduction.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ريال`, `GOSI Deduction: ${lvResult.gosiDeduction.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SAR`)}
-                        </p>
-                      )}
-                      <p className="text-xs font-bold mb-1" style={{ color: "var(--muted-foreground)" }}>
-                        {(parseFloat(lvDeduction) > 0 || parseFloat(lvBonus) > 0) ? t("المبلغ النهائي بعد التعديلات", "Final Amount After Adjustments") : t("صافي بدل الإجازة بعد خصم التأمينات", "Net Leave Pay after GOSI Deduction")}
-                      </p>
-                      <p className="text-4xl font-black" style={{ color: (lvResult.netPay - (parseFloat(lvDeduction) || 0) + (parseFloat(lvBonus) || 0)) < 0 ? "oklch(0.58 0.20 25)" : "oklch(0.55 0.22 220)", fontFamily: "'Cairo', sans-serif" }}>
-                        {(lvResult.netPay - (parseFloat(lvDeduction) || 0) + (parseFloat(lvBonus) || 0)).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </p>
-                      <p className="text-sm font-bold mt-1" style={{ color: "oklch(0.55 0.22 220)", opacity: 0.7 }}>{t("ريال سعودي", "Saudi Riyals")}</p>
+                    <div className="flex gap-3">
+                      <motion.button onClick={handleLvCalculate} className="flex-1 py-3 rounded-2xl font-black text-sm" style={{ background: `linear-gradient(135deg, ${"oklch(0.55 0.22 220)"}, oklch(0.45 0.22 220))`, color: "white", fontFamily: "'Cairo', sans-serif", boxShadow: `0 4px 20px ${"oklch(0.55 0.22 220)"}40` }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                        {t("احسب تعويض الإجازة", "Calculate Leave Compensation")}
+                      </motion.button>
+                      <motion.button onClick={handleLvReset} className="px-5 py-3 rounded-2xl font-bold text-sm" style={{ background: "color-mix(in oklch, var(--primary) 12%, transparent)", border: `1px solid ${"var(--border)"}`, color: "var(--muted-foreground)", fontFamily: "'Cairo', sans-serif" }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                        {t("مسح", "Reset")}
+                      </motion.button>
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              </div>{/* نهاية عمود النتائج - Leave */}
-              </div>{/* نهاية lg:grid - Leave */}
+                  </div>
+                </div>
+                <div>
+                  <AnimatePresence>
+                    {lvResult !== null && (
+                      <motion.div id="lv-result" className="rounded-3xl p-5 mb-8" style={{ background: "var(--card)", border: `2px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
+                        <p className="text-xs font-bold mb-3" style={{ color: "var(--muted-foreground)" }}>{t("تفاصيل الحساب", "Calculation Breakdown")}</p>
+                        <div className="flex flex-col gap-2 mb-4">
+                          {lvResult.breakdown.map((item, i) => (
+                            <div key={i} className="flex items-center justify-between rounded-xl px-4 py-2.5" style={{ background: item.isDeduction ? "oklch(0.95 0.03 20)" : "var(--secondary)", border: item.isDeduction ? "1px solid oklch(0.85 0.08 20)" : "none" }}>
+                              <span className="text-xs" style={{ color: item.isDeduction ? "oklch(0.58 0.20 25)" : "var(--muted-foreground)" }}>{lang === "ar" ? item.label : item.labelEn}</span>
+                              <span className="text-sm font-black" style={{ color: item.isDeduction ? "oklch(0.58 0.20 25)" : "oklch(0.55 0.22 220)" }}>
+                                {i === 0 ? `${item.value} ${t("يوم", "days")}` : `${item.isDeduction ? "-" : "+"}${item.value.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${t("ريال", "SAR")}`}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                        {/* Adjustments rows */}
+                        {(parseFloat(lvDeduction) > 0 || parseFloat(lvBonus) > 0) && (
+                          <div className="flex items-center justify-between rounded-xl px-4 py-2.5 mb-3" style={{ background: "oklch(0.55 0.22 220 / 0.12)", border: `1px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
+                            <span className="text-xs font-bold" style={{ color: "var(--muted-foreground)" }}>{t("المبلغ قبل التعديل", "Amount Before Adjustment")}</span>
+                            <span className="text-sm font-black" style={{ color: "oklch(0.55 0.22 220)" }}>{lvResult.netPay.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
+                          </div>
+                        )}
+                        {parseFloat(lvDeduction) > 0 && (
+                          <div className="flex items-center justify-between rounded-xl px-4 py-2.5 mb-3" style={{ background: "oklch(0.58 0.20 25 / 0.12)", border: `1px solid ${"oklch(0.58 0.20 25)"}30` }}>
+                            <span className="text-xs font-bold" style={{ color: "oklch(0.58 0.20 25)" }}>{t("خصم إضافي", "Additional Deduction")}</span>
+                            <span className="text-sm font-black" style={{ color: "oklch(0.58 0.20 25)" }}>− {parseFloat(lvDeduction).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
+                          </div>
+                        )}
+                        {parseFloat(lvBonus) > 0 && (
+                          <div className="flex items-center justify-between rounded-xl px-4 py-2.5 mb-3" style={{ background: "oklch(0.60 0.18 145 / 0.12)", border: `1px solid ${"var(--success)"}30` }}>
+                            <span className="text-xs font-bold" style={{ color: "var(--success)" }}>{t("مبلغ إضافي", "Additional Bonus")}</span>
+                            <span className="text-sm font-black" style={{ color: "var(--success)" }}>+ {parseFloat(lvBonus).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t("ريال", "SAR")}</span>
+                          </div>
+                        )}
+                        <div className="rounded-2xl px-5 py-4 text-center" style={{ background: `linear-gradient(135deg, ${"oklch(0.55 0.22 220 / 0.12)"}, oklch(0.45 0.22 220 / 0.08))`, border: `2px solid ${"oklch(0.55 0.22 220 / 0.35)"}` }}>
+                          {lvResult.gosiDeduction > 0 && (
+                            <p className="text-xs font-semibold mb-2" style={{ color: "oklch(0.58 0.20 25)" }}>
+                              {t(`خصم التأمينات: ${lvResult.gosiDeduction.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ريال`, `GOSI Deduction: ${lvResult.gosiDeduction.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SAR`)}
+                            </p>
+                          )}
+                          <p className="text-xs font-bold mb-1" style={{ color: "var(--muted-foreground)" }}>
+                            {(parseFloat(lvDeduction) > 0 || parseFloat(lvBonus) > 0) ? t("المبلغ النهائي بعد التعديلات", "Final Amount After Adjustments") : t("صافي بدل الإجازة بعد خصم التأمينات", "Net Leave Pay after GOSI Deduction")}
+                          </p>
+                          <p className="text-4xl font-black" style={{ color: (lvResult.netPay - (parseFloat(lvDeduction) || 0) + (parseFloat(lvBonus) || 0)) < 0 ? "oklch(0.58 0.20 25)" : "oklch(0.55 0.22 220)", fontFamily: "'Cairo', sans-serif" }}>
+                            {(lvResult.netPay - (parseFloat(lvDeduction) || 0) + (parseFloat(lvBonus) || 0)).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </p>
+                          <p className="text-sm font-bold mt-1" style={{ color: "oklch(0.55 0.22 220)", opacity: 0.7 }}>{t("ريال سعودي", "Saudi Riyals")}</p>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* ══════════════════════════════════════════
-            TAB 4 — GOSI
-        ══════════════════════════════════════════ */}
+
         <AnimatePresence mode="wait">
           {activeTab === "gosi" && (
             <motion.div key="gosi" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.3 }} className="px-5 pb-10">
@@ -1173,8 +1080,8 @@ export default function EndOfServicePage() {
 
               {/* Nationality toggle */}
               <div className="mb-4 flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: gosiIsSaudi ? "oklch(0.60 0.18 145 / 0.12)" : "var(--secondary)", border: `1px solid ${gosiIsSaudi ? "oklch(0.60 0.18 145 / 0.35)" : "var(--border)"}`, cursor: "pointer" }} onClick={() => { setGosiIsSaudi(!gosiIsSaudi); setGosiResult(null); }}>
-                <div className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0" style={{ background: gosiIsSaudi ? "var(--success)" : "transparent", border: `2px solid ${gosiIsSaudi ? "var(--success)" : "var(--border)"}` }}>
-                  {gosiIsSaudi && <svg viewBox="0 0 12 12" fill="none" className="w-3 h-3"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                <div className="w-5 h-5 rounded-md flex items-center justify-center shrink-0" style={{ background: gosiIsSaudi ? "var(--success)" : "transparent", border: `2px solid ${gosiIsSaudi ? "var(--success)" : "var(--border)"}` }}>
+                  {gosiIsSaudi && <svg viewBox="0 0 12 12" fill="none" className="w-3 h-3"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                 </div>
                 <div>
                   <p className="text-sm font-bold" style={{ color: gosiIsSaudi ? "var(--success)" : "var(--muted-foreground)" }}>
@@ -1357,13 +1264,9 @@ export default function EndOfServicePage() {
           )}
         </AnimatePresence>
 
-        {/* ══════════════════════════════════════════
-            TAB 5 — COMPENSATORY LEAVE
-        ══════════════════════════════════════════ */}
         <AnimatePresence mode="wait">
           {activeTab === "compensatory" && (
             <motion.div key="compensatory" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} className="px-5 pb-10">
-              {/* ─ بطاقة التعريف ─ */}
               <div className="rounded-3xl p-5 mb-6" style={{ background: "oklch(0.58 0.20 25 / 0.08)", border: "1px solid oklch(0.58 0.20 25 / 0.30)" }}>
                 <p className="text-xs leading-relaxed" style={{ color: "oklch(0.58 0.20 25)" }}>
                   {t(
@@ -1453,11 +1356,8 @@ export default function EndOfServicePage() {
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.3 }}
                   >
-                    {/* بطاقة النتيجة الرئيسية */}
                     <div className="rounded-3xl p-6 mb-4" style={{ background: "oklch(0.58 0.20 25 / 0.10)", border: "2px solid oklch(0.58 0.20 25 / 0.40)" }}>
                       <p className="text-xs font-bold mb-3" style={{ color: "var(--muted-foreground)" }}>{t("الإجازة التعويضية المستحقة", "Compensatory Leave Entitlement")}</p>
-
-                      {/* بطاقات التفاصيل */}
                       <div className="grid gap-3 mb-4">
                         {compResult.inputDays > 0 && (
                           <div className="rounded-2xl p-4" style={{ background: "oklch(0.58 0.20 25 / 0.08)", border: "1px solid oklch(0.58 0.20 25 / 0.20)" }}>

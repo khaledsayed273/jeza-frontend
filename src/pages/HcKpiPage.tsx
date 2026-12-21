@@ -1,13 +1,9 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { useLang } from "../contexts/LanguageContext";
-import { useTheme } from "../contexts/ThemeContext";
 import { api, buildApiUrl } from "@/lib/api";
 
-// ─────────────────────────────────────────────
-// Design tokens
-// ─────────────────────────────────────────────
+
 const TEAL = "var(--info)";
 const TEAL_DIM = "oklch(0.55 0.22 195 / 0.12)";
 const TEAL_BORDER = "oklch(0.55 0.22 195 / 0.35)";
@@ -29,7 +25,6 @@ function trafficColor(tl: string) {
   return { bg: "oklch(0.5 0 0 / 0.08)", text: "oklch(0.6 0 0)", label: "لم يُعبأ", dot: "oklch(0.6 0 0)" };
 }
 
-// Get or create a persistent anonymous session token
 function getSessionToken(): string {
   let token = localStorage.getItem("hc_kpi_session");
   if (!token) {
@@ -43,11 +38,9 @@ type View = "orgs" | "reports" | "new_report" | "report_detail";
 
 export default function HcKpiPage() {
   const [, navigate] = useLocation();
-  const { t } = useLang();
 
   const [sessionToken] = useState(() => getSessionToken());
 
-  // ── HC-KPI Indicators from DB ──
   const { data: hcData } = api.hcIndicators.getAll.useQuery();
   const HC_CATEGORIES = (hcData as any)?.categories ?? [];
   const BUILTIN_INDICATORS = (hcData as any)?.indicators ?? [];
@@ -64,20 +57,17 @@ export default function HcKpiPage() {
     textTransform: "uppercase",
   };
 
-  // ── State ──
   const [view, setView] = useState<View>("orgs");
   const [selectedOrgId, setSelectedOrgId] = useState<number | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<number | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
 
-  // New org form
   const [orgNameAr, setOrgNameAr] = useState("");
   const [orgNameEn, setOrgNameEn] = useState("");
   const [orgIndustry, setOrgIndustry] = useState("");
   const [orgSize, setOrgSize] = useState<"small" | "medium" | "large">("medium");
   const [showNewOrg, setShowNewOrg] = useState(false);
 
-  // New report form
   const [reportTitleAr, setReportTitleAr] = useState("");
   const [reportTitleEn, setReportTitleEn] = useState("");
   const [periodType, setPeriodType] = useState<"monthly" | "quarterly">("quarterly");
@@ -88,10 +78,8 @@ export default function HcKpiPage() {
   const [customIndicators, setCustomIndicators] = useState<{ nameAr: string; nameEn: string; category: string; unit: string }[]>([]);
   const [newCustom, setNewCustom] = useState({ nameAr: "", nameEn: "", category: "custom", unit: "" });
 
-  // KPI entry edit
   const [entryForm, setEntryForm] = useState<Record<string, string>>({});
 
-  // ── Queries ──
   const { data: orgs, refetch: refetchOrgs } = api.hcKpi.listOrganizations.useQuery(
     { sessionToken }
   );
@@ -104,7 +92,6 @@ export default function HcKpiPage() {
     { enabled: !!selectedReportId }
   );
 
-  // ── Mutations ──
   const createOrg = api.hcKpi.createOrganization.useMutation({
     onSuccess: () => { refetchOrgs(); setShowNewOrg(false); setOrgNameAr(""); setOrgNameEn(""); setOrgIndustry(""); }
   });
@@ -126,7 +113,6 @@ export default function HcKpiPage() {
   const deleteEntry = api.hcKpi.deleteKpiEntry.useMutation({ onSuccess: () => refetchDetail() });
   const updateStatus = api.hcKpi.updateReportStatus.useMutation({ onSuccess: () => refetchDetail() });
 
-  // ── Grouped indicators ──
   const groupedIndicators = useMemo(() => HC_CATEGORIES.map((cat: any) => ({
     ...cat,
     indicators: BUILTIN_INDICATORS.filter((i: any) => i.category === cat.key),
@@ -147,11 +133,9 @@ export default function HcKpiPage() {
 
   const selectedOrg = orgs?.find((o: any) => o.id === selectedOrgId);
 
-  // ── Render ──
   return (
     <div dir="rtl" style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Cairo', sans-serif" }}>
 
-      {/* ── Header ── */}
       <div style={{
         background: "var(--background)",
         borderBottom: `1px solid ${TEAL_BORDER}`,
@@ -194,10 +178,6 @@ export default function HcKpiPage() {
 
       {/* ── Content ── */}
       <div style={{ maxWidth: 780, margin: "0 auto", padding: "1.25rem 1rem" }}>
-
-        {/* ════════════════════════════════════════
-            VIEW: Organizations
-        ════════════════════════════════════════ */}
         {view === "orgs" && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
 
@@ -280,11 +260,9 @@ export default function HcKpiPage() {
                   <motion.div key={org.id} whileHover={{ y: -1 }}
                     onClick={() => { setSelectedOrgId(org.id); setView("reports"); }}
                     style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}`, borderRadius: "0.85rem", padding: "1rem 1.1rem", cursor: "pointer", display: "flex", alignItems: "center", gap: "0.85rem", transition: "all 0.15s" }}>
-                    {/* Icon */}
                     <div style={{ width: 46, height: 46, borderRadius: "0.75rem", background: TEAL_DIM, border: `1px solid ${TEAL_BORDER}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.4rem", flexShrink: 0 }}>
                       🏢
                     </div>
-                    {/* Info */}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 700, fontSize: "0.92rem" }}>{org.nameAr}</div>
                       {org.nameEn && <div style={{ fontSize: "0.75rem", color: "var(--muted-foreground)" }}>{org.nameEn}</div>}
@@ -299,7 +277,6 @@ export default function HcKpiPage() {
                         </span>
                       </div>
                     </div>
-                    {/* Arrow + delete */}
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <button onClick={e => { e.stopPropagation(); if (confirm("حذف المؤسسة وجميع تقاريرها؟")) deleteOrg.mutate({ sessionToken, id: org.id }); }}
                         style={{ background: "none", border: "none", color: "var(--muted-foreground)", cursor: "pointer", fontSize: "0.85rem", padding: "0.25rem", opacity: 0.6 }}>
@@ -314,9 +291,6 @@ export default function HcKpiPage() {
           </motion.div>
         )}
 
-        {/* ════════════════════════════════════════
-            VIEW: Reports List
-        ════════════════════════════════════════ */}
         {view === "reports" && selectedOrgId && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
@@ -368,9 +342,6 @@ export default function HcKpiPage() {
           </motion.div>
         )}
 
-        {/* ════════════════════════════════════════
-            VIEW: New Report Form
-        ════════════════════════════════════════ */}
         {view === "new_report" && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             <div style={{ fontWeight: 800, fontSize: "1rem", marginBottom: "0.25rem" }}>إنشاء تقرير جديد</div>
@@ -509,9 +480,6 @@ export default function HcKpiPage() {
           </motion.div>
         )}
 
-        {/* ════════════════════════════════════════
-            VIEW: Report Detail / KPI Dashboard
-        ════════════════════════════════════════ */}
         {view === "report_detail" && reportDetail && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
 
@@ -626,7 +594,6 @@ export default function HcKpiPage() {
                               )}
                             </div>
 
-                            {/* Filled data display (not editing) */}
                             {!isEditing && (entry.currentValue || entry.currentValueText || entry.initiative) && (
                               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: "0.4rem", marginTop: "0.6rem" }}>
                                 {(entry.currentValue || entry.currentValueText) && (
@@ -758,7 +725,6 @@ export default function HcKpiPage() {
               );
             })()}
 
-            {/* Add custom indicator to existing report */}
             <div style={{ background: "var(--card)", border: `1px dashed ${PURPLE}`, borderRadius: "0.85rem", padding: "0.85rem 1rem" }}>
               <div style={{ fontWeight: 700, fontSize: "0.78rem", color: PURPLE, marginBottom: "0.6rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                 ✦ إضافة مؤشر مخصص

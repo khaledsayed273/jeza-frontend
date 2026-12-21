@@ -1,13 +1,10 @@
 import { useLang } from "../contexts/LanguageContext";
-import { useTheme } from "../contexts/ThemeContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useMemo } from "react";
 import { api } from "@/lib/api";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 type Category = "all" | "contracts" | "insurance" | "penalties" | "platforms" | "hr-management";
 
-// ─── Icon per category ────────────────────────────────────────────────────────
 function CategoryIcon({ cat, color }: { cat: Category; color: string }) {
   if (cat === "contracts") return (
     <svg viewBox="0 0 48 48" fill="none" className="w-full h-full">
@@ -50,10 +47,8 @@ function CategoryIcon({ cat, color }: { cat: Category; color: string }) {
   );
 }
 
-// ─── HR Images Data ──────────────────────────────────────────────────────────────────────────────────
 interface HRImage { id: string; titleAr: string; url: string; }
 
-// ─── Component ──────────────────────────────────────────────────────────────────────────────────
 export default function HRExplainersPage() {
   const { t, lang, dir } = useLang();
 
@@ -255,7 +250,7 @@ export default function HRExplainersPage() {
         >
           {/* YouTube icon */}
           <div
-            className="flex-shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center"
+            className="shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center"
             style={{
               background: "linear-gradient(135deg, oklch(0.48 0.22 15 / 0.20), oklch(0.48 0.22 15 / 0.10))",
               border: "1px solid oklch(0.48 0.22 15 / 0.35)",
@@ -296,7 +291,7 @@ export default function HRExplainersPage() {
           </div>
 
           {/* Arrow */}
-          <div className="flex-shrink-0">
+          <div className="shrink-0">
             <svg viewBox="0 0 20 20" fill="none" className="w-5 h-5" style={{ color: "oklch(0.48 0.22 15)", transform: dir === "rtl" ? "scaleX(-1)" : "none" }}>
               <path d="M4 10h12M12 6l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
@@ -432,14 +427,12 @@ export default function HRExplainersPage() {
           )}
         </AnimatePresence>
 
-        {/* ── HR Infographics Section ── */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }} 
           transition={{ delay: 0.4 }}
           className="mt-10"
         >
-          {/* Section Header */}
           <div className="flex items-center gap-3 mb-5">
             <div className="w-1 h-8 rounded-full" style={{ background: "var(--primary)" }} />
             <div>
@@ -507,7 +500,6 @@ export default function HRExplainersPage() {
           </div>
         </motion.div>
 
-        {/* ── Lightbox ── */}
         <AnimatePresence>
           {lightboxImg && (
             <motion.div

@@ -94,7 +94,7 @@ export default function DeclarationsPage() {
             border: `1px solid ${"var(--border)"}`,
           }}
         >
-          <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4 flex-shrink-0" style={{ color: "var(--muted-foreground)" }}>
+          <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4 shrink-0" style={{ color: "var(--muted-foreground)" }}>
             <path d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z" fill="currentColor" />
           </svg>
           <input
@@ -135,7 +135,7 @@ export default function DeclarationsPage() {
               >
                 {/* Number badge */}
                 <div
-                  className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black flex-shrink-0"
+                  className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0"
                   style={{ background: accentLight, color: accent }}
                 >
                   {decl.id}
@@ -153,7 +153,7 @@ export default function DeclarationsPage() {
                 <svg
                   viewBox="0 0 20 20"
                   fill="currentColor"
-                  className="w-4 h-4 flex-shrink-0 transition-transform"
+                  className="w-4 h-4 shrink-0 transition-transform"
                   style={{
                     color: accent,
                     transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
@@ -190,7 +190,7 @@ export default function DeclarationsPage() {
                           style={{ color: "var(--muted-foreground)" }}
                         >
                           <span
-                            className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0"
+                            className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0"
                             style={{ background: accent }}
                           />
                           {item}

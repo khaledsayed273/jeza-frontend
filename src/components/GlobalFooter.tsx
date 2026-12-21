@@ -63,14 +63,12 @@ export default function GlobalFooter() {
       style={{ background: LAV.bg, borderColor: LAV.border }}
     >
       <div className="max-w-lg mx-auto px-5 py-4 flex flex-col gap-3">
-        {/* Visit Counter */}
         <div className="flex items-center justify-center gap-3">
           <div
             className="flex items-center gap-2.5 px-5 py-2.5 rounded-2xl"
             style={{ background: LAV.card, border: `1px solid ${LAV.border}` }}
           >
-            {/* Eye icon */}
-            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 flex-shrink-0" style={{ color: LAV.primary }}>
+            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 shrink-0" style={{ color: LAV.primary }}>
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
               <circle cx="12" cy="12" r="1.5" fill="currentColor" opacity="0.4" />
@@ -102,7 +100,6 @@ export default function GlobalFooter() {
 
         {/* Controls Row */}
         <div className="flex items-center justify-between">
-          {/* Theme Toggle */}
           <button
             onClick={handleThemeToggle}
             className="flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all"

@@ -33,7 +33,6 @@ function newEmp(id: string): Emp {
   return { id, name: "", dept: "", nationality: "saudi", years: 1, basic: 0, housing: 0, transport: 0, comm: 0, food: 0, other: 0, health: 0, recruitment: 0, training: 0, workPermit: 0, iqama: 0, tickets: 0, agencyFee: 0 };
 }
 
-// جدول نسب التأمينات الاجتماعية حسب السنة (التدرج الجديد من يوليو 2025)
 function getGosiRates(year: number, isSaudi: boolean, gosiRatesData?: any) {
   if (!isSaudi) return { employer: 2, saned: 0 };
   const rates = gosiRatesData?.rates ?? {};
@@ -42,26 +41,17 @@ function getGosiRates(year: number, isSaudi: boolean, gosiRatesData?: any) {
 
 function calc(e: Emp, gosiYear = 2026, gosiRatesData?: any) {
   const gross = e.basic + e.housing + e.transport + e.comm + e.food + e.other;
-  // الراتب الخاضع للاشتراك في التأمينات الاجتماعية:
-  // أساسي + سكن + نقل + بدلات أخرى ثابتة (comm, food, other)
-  // لا تشمل: العمولة المتغيرة، البدلات الاستثنائية
-  // ملاحظة: في هذه الحاسبة يُعامَل comm وfood وother كبدلات ثابتة خاضعة
   const gosiBase = e.basic + e.housing + e.transport + e.comm + e.food + e.other;
   const rates = getGosiRates(gosiYear, e.nationality === "saudi", gosiRatesData);
   const gosi = gosiBase * rates.employer / 100;
   const sanad = gosiBase * rates.saned / 100;
-  // نهاية الخدمة: نصف راتب شهري عن كل سنة للسنوات الخمس الأولى، راتب شهري كامل بعدها
   const eos = e.years <= 5
     ? (e.basic * 0.5) / 12
     : e.basic / 12;
-  // مخصص الإجازة: 21 يوم للسنوات الأولى، 30 يوم بعد 5 سنوات
   const leaveDays = e.years >= 5 ? 30 : 21;
   const leave = (gross / 30) * leaveDays / 12;
-  // تكلفة التوظيف: تُستهلك على متوسط عمر الموظف (24 شهراً)
   const rec = e.recruitment / 24;
-  // ميزانية التدريب: سنوية تُقسَّم على 12
   const train = e.training / 12;
-  // تكاليف العامل غير السعودي: إقامة سنوية + تصريح عمل سنوي + تذاكر كل سنتين + رسوم استقدام كل سنتين
   const ns = e.nationality === "non-saudi"
     ? (e.iqama / 12) + (e.workPermit / 12) + (e.tickets / 24) + (e.agencyFee / 24)
     : 0;
@@ -72,7 +62,6 @@ function calc(e: Emp, gosiYear = 2026, gosiRatesData?: any) {
   return { gross, gosi, sanad, ihtarMihani, eos, leave, rec, train, ns, direct, hidden, total, hourly: total / (22 * 8) };
 }
 
-// ─── Row ─────────────────────────────────────────────────────────────────────
 function Row({ label, hint, value, onChange, color }: { label: string; hint?: string; value: number; onChange: (v: string) => void; color?: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
@@ -80,7 +69,7 @@ function Row({ label, hint, value, onChange, color }: { label: string; hint?: st
         <p className="text-sm font-medium" style={{ fontFamily: F, color: color || "var(--muted-foreground)" }}>{label}</p>
         {hint && <p className="text-xs mt-0.5 leading-relaxed" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>{hint}</p>}
       </div>
-      <div className="flex items-center gap-1.5 flex-shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         <input type="number" min="0"
           value={value || ""}
           onChange={e => onChange(e.target.value)}
@@ -104,7 +93,7 @@ function ResRow({ label, value, color, bold, hint }: { label: string; value: num
         <span className={`text-sm ${bold ? "font-bold" : "font-medium"}`} style={{ fontFamily: F, color: color || "var(--muted-foreground)" }}>{label}</span>
         {hint && <p className="text-xs mt-0.5" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>{hint}</p>}
       </div>
-      <span className={`text-sm ${bold ? "font-bold" : "font-medium"} flex-shrink-0 mr-2`} style={{ fontFamily: F, color: color || "var(--foreground)" }}>{fmt(value)} ر.س</span>
+      <span className={`text-sm ${bold ? "font-bold" : "font-medium"} shrink-0 mr-2`} style={{ fontFamily: F, color: color || "var(--foreground)" }}>{fmt(value)} ر.س</span>
     </div>
   );
 }
@@ -117,7 +106,6 @@ function SectionHeader({ label, color }: { label: string; color: string }) {
   );
 }
 
-// ─── Single Employee ──────────────────────────────────────────────────────────
 function SingleCalc() {
   const [e, setE] = useState<Emp>(newEmp("1"));
   const [gosiYear, setGosiYear] = useState(2026);
@@ -129,20 +117,16 @@ function SingleCalc() {
   const branding = useExcelBranding();
   const currentGosiRates = getGosiRates(gosiYear, e.nationality === "saudi", gosiRatesData);
 
-  // ROI
   const [revenue, setRevenue] = useState(0);
-  const roi = r.total > 0 && revenue > 0 ? ((revenue - r.total) / r.total * 100) : 0;
 
   const { data: employeeMarketData } = api.employeeMarket.getAll.useQuery();
 
-  // مقارنة السوق
   type MarketRow = { title: string; sector: string; min: number; avg: number; max: number };
   const MARKET_DATA: MarketRow[] = employeeMarketData ?? [];
   const [selectedJob, setSelectedJob] = useState("");
   const marketRow = MARKET_DATA.find(m => m.title === selectedJob);
   const basicVsMarket = marketRow ? (e.basic - marketRow.avg) : 0;
 
-  // نطاقات
   const [currentSaudi, setCurrentSaudi] = useState(0);
   const [totalEmp, setTotalEmp] = useState(0);
   const [targetPct, setTargetPct] = useState(0);
@@ -201,7 +185,6 @@ function SingleCalc() {
       ["تكلفة ساعة العمل", r.hourly],
       ["نسبة التكاليف الخفية", `${r.total > 0 ? (r.hidden / r.total * 100).toFixed(1) : 0}%`],
     );
-    // تحديد صفوف الإجمالي (indices بعد صف الرؤوس)
     const totalRowIndices: number[] = [];
     rows.forEach((row, i) => {
       if (i > 0 && typeof row[0] === "string" && (
@@ -215,7 +198,6 @@ function SingleCalc() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      {/* ── النموذج ── */}
       <div className="rounded-2xl p-4" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
         <SectionHeader label="بيانات الموظف" color={"var(--primary)"} />
         <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
@@ -297,7 +279,6 @@ function SingleCalc() {
 
       {/* ── النتائج ── */}
       <div className="space-y-3">
-        {/* رسالة توجيهية عند عدم إدخال الراتب */}
         {e.basic === 0 && (
           <div className="rounded-xl p-6 text-center" style={{ background: "var(--secondary)", border: "2px dashed var(--border)" }}>
             <div className="text-4xl mb-3">📊</div>
@@ -517,7 +498,6 @@ function SingleCalc() {
   );
 }
 
-//// ─── Department Calculator ────────────────────────────────────────────
 function DeptCalc() {
   const [list, setList] = useState<Emp[]>([newEmp("e1")]);
   const [gosiYear, setGosiYear] = useState(2026);
@@ -552,7 +532,7 @@ function DeptCalc() {
     });
     rows.push([]);
     rows.push(["الإجمالي", "", "", "", "", "", "", "", totalH, totalM, totalM * 12]);
-    const totalRowIdx = rows.length - 2; // صف الإجمالي
+    const totalRowIdx = rows.length - 2; 
     const ws = buildStyledSheet(rows, branding, "تقرير تكاليف الإدارة", [20, 18, 14, 14, 18, 14, 12, 14, 14, 18, 22, 18], [totalRowIdx]);
     XLSX.utils.book_append_sheet(wb, ws, "تقرير الإدارة");
     XLSX.writeFile(wb, "dept-cost-report.xlsx");
@@ -716,384 +696,7 @@ function DeptCalc() {
   );
 }
 
-// ─// ─── Bulk Calculator ────────────────────────────────────────────
-function BulkCalc() {
-  // وضع الحساب: موحد (راتب واحد + أسماء) أو جدول سريع (كل موظف بسطر)
-  const [mode, setMode] = useState<"unified" | "table">("unified");
-  const [gosiYear, setGosiYear] = useState(2026);
-  const branding = useExcelBranding();
-  const { data: calculatorData } = api.calculator.getAll.useQuery();
-  const gosiRatesData = calculatorData?.gosiRates;
 
-  // ── وضع موحد ──
-  const [uBasic, setUBasic] = useState(0);
-  const [uHousing, setUHousing] = useState(0);
-  const [uTransport, setUTransport] = useState(0);
-  const [uOther, setUOther] = useState(0);
-  const [uHealth, setUHealth] = useState(0);
-  const [uNat, setUNat] = useState<"saudi" | "non-saudi">("saudi");
-  const [uYears, setUYears] = useState(1);
-  const [uIqama, setUIqama] = useState(0);
-  const [uWorkPermit, setUWorkPermit] = useState(0);
-  const [uTickets, setUTickets] = useState(0);
-  // قائمة الأسماء: يمكن كتابة أسماء أو عدد فقط
-  const [namesText, setNamesText] = useState("");
-  const [bulkCount, setBulkCount] = useState(1);
-
-  const unifiedEmp = useMemo<Emp>(() => ({
-    id: "u", name: "", dept: "", nationality: uNat, years: uYears,
-    basic: uBasic, housing: uHousing, transport: uTransport, comm: 0, food: 0, other: uOther,
-    health: uHealth, recruitment: 0, training: 0,
-    workPermit: uWorkPermit, iqama: uIqama, tickets: uTickets, agencyFee: 0,
-  }), [uNat, uYears, uBasic, uHousing, uTransport, uOther, uHealth, uWorkPermit, uIqama, uTickets]);
-
-  const uResult = useMemo(() => calc(unifiedEmp, gosiYear, gosiRatesData), [unifiedEmp, gosiYear, gosiRatesData]);
-
-  // استخراج الأسماء من النص
-  const names = useMemo(() => {
-    const lines = namesText.split(/[\n,،]/).map(s => s.trim()).filter(Boolean);
-    return lines.length > 0 ? lines : Array.from({ length: bulkCount }, (_, i) => `موظف ${i + 1}`);
-  }, [namesText, bulkCount]);
-
-  const count = namesText.trim() ? names.length : bulkCount;
-  const totalM = uResult.total * count;
-  const totalY = totalM * 12;
-
-  // ── وضع الجدول السريع ──
-  interface QuickRow { id: string; name: string; basic: string; housing: string; nat: "saudi" | "non-saudi"; years: string; health: string; }
-  const [rows, setRows] = useState<QuickRow[]>([{ id: "r1", name: "", basic: "", housing: "", nat: "saudi", years: "1", health: "" }]);
-  const addRow = () => setRows(p => [...p, { id: `r${Date.now()}`, name: "", basic: "", housing: "", nat: "saudi", years: "1", health: "" }]);
-  const removeRow = (id: string) => { if (rows.length > 1) setRows(p => p.filter(r => r.id !== id)); };
-  const updRow = (id: string, f: keyof QuickRow, v: string) => setRows(p => p.map(r => r.id === id ? { ...r, [f]: v } : r));
-
-  const tableCalcs = useMemo(() => rows.map(r => {
-    const e: Emp = {
-      id: r.id, name: r.name, dept: "", nationality: r.nat, years: num(r.years) || 1,
-      basic: num(r.basic), housing: num(r.housing), transport: 0, comm: 0, food: 0, other: 0,
-      health: num(r.health), recruitment: 0, training: 0,
-      workPermit: 0, iqama: 0, tickets: 0, agencyFee: 0,
-    };
-    return { r, res: calc(e, gosiYear, gosiRatesData) };
-  }), [rows, gosiYear, gosiRatesData]);
-  const tableTotal = tableCalcs.reduce((s, { res }) => s + res.total, 0);
-
-  // ── تصدير Excel ──
-  function exportUnified() {
-    const wb = XLSX.utils.book_new();
-    const header = [["حاسبة التكاليف الجماعية — وضع موحد"], [], ["البند", "المبلغ/شهر (ر.س)", "ملاحظة"]];
-    const costRows: (string | number)[][] = [
-      ["الراتب الأساسي", uBasic, ""],
-      ["بدل السكن", uHousing, ""],
-      ["بدل النقل", uTransport, ""],
-      ["بدلات أخرى", uOther, ""],
-      ["التأمين الصحي", uHealth, ""],
-      [`تأمينات صاحب العمل: ${getGosiRates(gosiYear, uNat === "saudi", gosiRatesData).employer}% (${gosiYear}) × الراتب الخاضع (${uResult.gross.toLocaleString("ar-SA")} ر.س)`, uResult.gosi, ""],
-      [`ساند صاحب العمل: ${getGosiRates(gosiYear, uNat === "saudi", gosiRatesData).saned}%`, uResult.sanad, ""],
-      ["مخصص نهاية الخدمة", uResult.eos, "شهري"],
-      ["مخصص الإجازة", uResult.leave, "شهري"],
-    ];
-    if (uNat === "saudi") {
-      costRows.push([`إخطار مهني 2% × الراتب الخاضع (${uResult.gross.toLocaleString("ar-SA")} ر.س)`, uResult.ihtarMihani, "2% على صاحب العمل للسعوديين فقط"]);
-    }
-    if (uNat === "non-saudi") {
-      costRows.push(["تكاليف العامل غير السعودي", uResult.ns, "إقامة + تصريح + تذاكر"]);
-    }
-    const summaryRows: (string | number)[][] = [
-      [],
-      ["ملخص التكاليف"],
-      ["تكلفة الموظف الواحد/شهر", uResult.total],
-      ["تكلفة الموظف الواحد/سنة", uResult.total * 12],
-      [],
-      ["عدد الموظفين", count],
-      ["إجمالي التكاليف الشهرية", totalM],
-      ["إجمالي التكاليف السنوية", totalY],
-      [],
-      ["قائمة الأسماء"],
-      ...names.map((n, i) => [i + 1, n, uResult.total, uResult.total * 12]),
-    ];
-    const allRows = [...header, ...costRows, ...summaryRows];
-    const totalIdx = allRows.findIndex(r => typeof r[0] === "string" && r[0].includes("إجمالي التكاليف السنوية"));
-    const ws = buildStyledSheet(allRows, branding, "تقرير التكاليف الجماعية", [30, 20, 20], totalIdx >= 0 ? [totalIdx - 1] : []);
-    XLSX.utils.book_append_sheet(wb, ws, "التكاليف الجماعية");
-    XLSX.writeFile(wb, "bulk-cost-unified.xlsx");
-  }
-
-  function exportTable() {
-    const wb = XLSX.utils.book_new();
-    const rows2: (string | number)[][] = [
-      ["حاسبة التكاليف الجماعية — جدول سريع"],
-      [],
-      ["#", "الاسم", "الجنسية", "سنوات الخدمة", "الراتب الأساسي", "البدلات", "التأمين الصحي", "إخطار مهني 2%", "تكاليف مباشرة", "تكاليف خفية", "التكلفة/شهر", "التكلفة/سنة"],
-    ];
-    tableCalcs.forEach(({ r, res }, i) => {
-      rows2.push([i + 1, r.name || `موظف ${i + 1}`, r.nat === "saudi" ? "سعودي" : "غير سعودي", num(r.years), num(r.basic), num(r.housing), num(r.health), res.ihtarMihani, res.direct, res.hidden, res.total, res.total * 12]);
-    });
-    rows2.push([], ["الإجمالي", "", "", "", "", "", "", "", "", tableTotal, tableTotal * 12]);
-    const totalRowIdx2 = rows2.length - 2;
-    const ws = buildStyledSheet(rows2, branding, "تقرير الجدول السريع", [5, 20, 14, 14, 18, 14, 14, 14, 18, 16, 18, 16], [totalRowIdx2]);
-    XLSX.utils.book_append_sheet(wb, ws, "الجدول السريع");
-    XLSX.writeFile(wb, "bulk-cost-table.xlsx");
-  }
-
-  return (
-    <div className="space-y-4">
-      {/* سنة التأمينات */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>سنة الاشتراك في التأمينات:</span>
-        {[2024, 2025, 2026, 2027].map(y => (
-          <button key={y} onClick={() => setGosiYear(y)}
-            className="px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all"
-            style={{ background: gosiYear === y ? "var(--primary)" : "color-mix(in oklch, var(--primary) 15%, transparent)", color: gosiYear === y ? "var(--primary-foreground)" : "var(--primary)", border: `1px solid color-mix(in oklch, var(--primary) 30%, transparent)` }}>
-            {y} — {getGosiRates(y, true, gosiRatesData).employer}%
-          </button>
-        ))}
-      </div>
-      {/* اختيار الوضع */}
-      <div className="flex gap-1 p-1 rounded-xl w-fit" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-        {[
-          { k: "unified", l: "راتب موحد + أسماء" },
-          { k: "table", l: "جدول سريع" },
-        ].map(({ k, l }) => (
-          <button key={k} onClick={() => setMode(k as "unified" | "table")}
-            className="px-4 py-1.5 rounded-lg text-xs font-bold transition-all"
-            style={{ fontFamily: F, background: mode === k ? "oklch(0.52 0.15 55)" : "transparent", color: mode === k ? "white" : "var(--muted-foreground)" }}>
-            {l}
-          </button>
-        ))}
-      </div>
-
-      {mode === "unified" ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* ── النموذج الموحد ── */}
-          <div className="space-y-4">
-            <div className="rounded-2xl p-4" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-              <SectionHeader label="بنود الراتب الموحد" color={"oklch(0.52 0.15 55)"} />
-              <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-                <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>الجنسية</p>
-                <select value={uNat} onChange={e => setUNat(e.target.value as "saudi" | "non-saudi")}
-                  style={{ width: "110px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "8px", padding: "7px 10px", color: "var(--foreground)", fontFamily: F, outline: "none", cursor: "pointer", fontSize: "0.9375rem" }}>
-                  <option value="saudi">سعودي</option>
-                  <option value="non-saudi">غير سعودي</option>
-                </select>
-              </div>
-              <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-                <div>
-                  <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>سنوات الخدمة</p>
-                  <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>تؤثر على نهاية الخدمة</p>
-                </div>
-                <input type="number" min="1" value={uYears || ""} onChange={e => setUYears(num(e.target.value) || 1)} placeholder="1"
-                  style={{ width: "110px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "8px", padding: "7px 10px", color: "var(--foreground)", fontFamily: F, outline: "none", direction: "ltr", fontSize: "0.9375rem" }} />
-              </div>
-              <Row label="الراتب الأساسي" value={uBasic} onChange={v => setUBasic(num(v))} />
-              <Row label="بدل السكن" value={uHousing} onChange={v => setUHousing(num(v))} />
-              <Row label="بدل النقل" value={uTransport} onChange={v => setUTransport(num(v))} />
-              <Row label="بدلات أخرى" value={uOther} onChange={v => setUOther(num(v))} />
-              <Row label="التأمين الصحي" value={uHealth} onChange={v => setUHealth(num(v))} />
-              {uNat === "non-saudi" && (
-                <>
-                  <SectionHeader label="تكاليف العامل غير السعودي (سنوية)" color={"var(--danger-strong)"} />
-                  <Row label="رسوم الإقامة (سنوي)" value={uIqama} onChange={v => setUIqama(num(v))} color={"var(--danger-strong)"} />
-                  <Row label="تصريح العمل (سنوي)" value={uWorkPermit} onChange={v => setUWorkPermit(num(v))} color={"var(--danger-strong)"} />
-                  <Row label="تذاكر السفر (كل سنتين)" value={uTickets} onChange={v => setUTickets(num(v))} color={"var(--danger-strong)"} />
-                </>
-              )}
-            </div>
-
-            {/* قائمة الأسماء أو العدد */}
-            <div className="rounded-2xl p-4" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-              <SectionHeader label="الموظفون" color={"oklch(0.52 0.15 55)"} />
-              <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-                <div>
-                  <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>عدد الموظفين</p>
-                  <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>يُستخدم إذا لم تكتب أسماء</p>
-                </div>
-                <input type="number" min="1" value={bulkCount || ""} onChange={e => setBulkCount(Math.max(1, num(e.target.value)))} placeholder="1"
-                  style={{ width: "110px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "8px", padding: "7px 10px", color: "var(--foreground)", fontFamily: F, outline: "none", direction: "ltr", fontSize: "0.9375rem" }} />
-              </div>
-              <div className="py-2.5">
-                <p className="text-xs mb-1.5" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>أسماء الموظفين (اختياري)</p>
-                <p className="text-xs mb-2" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>اكتب اسماً في كل سطر أو افصل بفاصلة — سيتجاهل عدد الموظفين أعلاه</p>
-                <textarea
-                  value={namesText}
-                  onChange={e => setNamesText(e.target.value)}
-                  placeholder="أحمد محمد&#10;خالد عبدالله&#10;سارة أحمد&#10;..."
-                  rows={6}
-                  style={{
-                    width: "100%", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`,
-                    borderRadius: "10px", padding: "10px", color: "var(--foreground)", fontFamily: F,
-                    outline: "none", fontSize: "0.9375rem", resize: "vertical", lineHeight: "1.8",
-                  }}
-                />
-                {namesText.trim() && (
-                  <p className="text-xs mt-1" style={{ fontFamily: F, color: "var(--success-strong)" }}>
-                    ✓ تم اكتشاف {names.length} اسم
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* ── النتائج الموحدة ── */}
-          <div className="space-y-4">
-            {/* KPIs */}
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { label: "تكلفة الموظف/شهر", val: uResult.total, color: "var(--accent)" },
-                { label: "تكلفة الموظف/سنة", val: uResult.total * 12, color: "var(--success-strong)" },
-                { label: `إجمالي ${count} موظف/شهر`, val: totalM, color: "var(--primary)" },
-                { label: `إجمالي ${count} موظف/سنة`, val: totalY, color: "var(--danger-strong)" },
-              ].map(({ label, val, color }) => (
-                <div key={label} className="rounded-xl p-3 text-center" style={{ background: "var(--card)", border: `1px solid ${color}40` }}>
-                  <p className="text-lg font-black" style={{ fontFamily: FS, color }}>{fmt(val)}</p>
-                  <p className="text-xs mt-0.5" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>{label} ر.س</p>
-                </div>
-              ))}
-            </div>
-
-            {/* تفصيل تكلفة الموظف الواحد */}
-            <div className="rounded-2xl p-4" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-              <SectionHeader label="تفصيل تكلفة الموظف الواحد" color={"oklch(0.52 0.15 55)"} />
-              <ResRow label="الراتب الإجمالي" value={uResult.gross} />
-              <ResRow
-                label={`تأمينات صاحب العمل: ${getGosiRates(gosiYear, uNat === "saudi", gosiRatesData).employer}% (${gosiYear}) × الراتب الخاضع للاشتراك`}
-                hint={`الراتب الخاضع = إجمالي الراتب والبدلات = ${fmt(uResult.gross)} ر.س`}
-                value={uResult.gosi}
-              />
-              <ResRow label={`ساند صاحب العمل: ${getGosiRates(gosiYear, uNat === "saudi", gosiRatesData).saned}% × الراتب الخاضع`} value={uResult.sanad} />
-              <ResRow label="التأمين الصحي" value={uHealth} />
-              <ResRow label="إجمالي المباشرة" value={uResult.direct} bold />
-              <ResRow label="مخصص نهاية الخدمة" value={uResult.eos} color={"oklch(0.52 0.15 55)"} />
-              <ResRow label="مخصص الإجازة" value={uResult.leave} color={"oklch(0.52 0.15 55)"} />
-              {uNat === "non-saudi" && <ResRow label="تكاليف غير السعودي" value={uResult.ns} color={"var(--danger-strong)"} />}
-              {uNat === "saudi" && uResult.ihtarMihani > 0 && (
-                <ResRow
-                  label={`إخطار مهني: 2% × ${fmt(uResult.gross)} ر.س (الراتب الخاضع)`}
-                  value={uResult.ihtarMihani}
-                  color={"var(--info-strong)"}
-                />
-              )}
-              <ResRow label="إجمالي الخفية" value={uResult.hidden} color={"oklch(0.52 0.15 55)"} bold />
-            </div>
-
-            {/* قائمة الأسماء */}
-            {names.length > 0 && names.length <= 50 && (
-              <div className="rounded-2xl p-4" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-                <SectionHeader label={`قائمة الموظفين (${count})`} color={"oklch(0.52 0.15 55)"} />
-                <div className="max-h-48 overflow-y-auto space-y-1 mt-2">
-                  {names.map((name, i) => (
-                    <div key={i} className="flex items-center justify-between px-3 py-1.5 rounded-lg" style={{ background: "var(--secondary)" }}>
-                      <span className="text-xs" style={{ fontFamily: F, color: "var(--foreground)" }}>{name}</span>
-                      <span className="text-xs font-bold" style={{ fontFamily: FS, color: "var(--accent)" }}>{fmt(uResult.total)} ر.س</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {names.length > 50 && (
-              <div className="rounded-xl p-3 text-center" style={{ background: "var(--secondary)", border: `1px solid ${"var(--border)"}` }}>
-                <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>تم اكتشاف {names.length} موظف — راجع تقرير Excel للقائمة الكاملة</p>
-              </div>
-            )}
-
-            <button onClick={exportUnified}
-              className="w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2"
-              style={{ fontFamily: F, background: "var(--success-strong)", color: "white" }}>
-              <Download size={13} /> تصدير تقرير Excel ({count} موظف)
-            </button>
-          </div>
-        </div>
-      ) : (
-        /* ── وضع الجدول السريع ── */
-        <div className="space-y-4">
-          {/* ملخص */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            {[
-              { label: "إجمالي شهري", val: tableTotal, color: "var(--primary)" },
-              { label: "إجمالي سنوي", val: tableTotal * 12, color: "var(--success-strong)" },
-              { label: "متوسط/موظف", val: rows.length ? tableTotal / rows.length : 0, color: "var(--accent)" },
-            ].map(({ label, val, color }) => (
-              <div key={label} className="rounded-xl p-3 text-center" style={{ background: "var(--card)", border: `1px solid ${color}40` }}>
-                <p className="text-xl font-black" style={{ fontFamily: FS, color }}>{fmt(val)}</p>
-                <p className="text-xs mt-0.5" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>{label} ر.س</p>
-              </div>
-            ))}
-          </div>
-
-          {/* الجدول */}
-          <div className="rounded-2xl overflow-hidden" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-            <div className="overflow-x-auto">
-              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: "700px" }}>
-                <thead>
-                  <tr style={{ background: "var(--secondary)" }}>
-                    {["#", "الاسم", "الجنسية", "سنوات", "الأساسي", "البدلات", "التأمين", "التكلفة/شهر", ""].map(h => (
-                      <th key={h} style={{ padding: "8px 10px", textAlign: "right", fontFamily: F, fontSize: "0.9375rem", color: "var(--muted-foreground)", fontWeight: 700, borderBottom: `1px solid ${"var(--border)"}` }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {tableCalcs.map(({ r, res }, idx) => (
-                    <tr key={r.id} style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-                      <td style={{ padding: "6px 10px", fontFamily: F, fontSize: "0.9375rem", color: "var(--muted-foreground)" }}>{idx + 1}</td>
-                      <td style={{ padding: "6px 6px" }}>
-                        <input type="text" value={r.name} onChange={e => updRow(r.id, "name", e.target.value)} placeholder={`موظف ${idx + 1}`}
-                          style={{ width: "100px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "6px", padding: "6px 10px", color: "var(--foreground)", fontFamily: F, fontSize: "14px", outline: "none" }} />
-                      </td>
-                      <td style={{ padding: "6px 6px" }}>
-                        <select value={r.nat} onChange={e => updRow(r.id, "nat", e.target.value)}
-                          style={{ width: "85px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "6px", padding: "3px 6px", color: "var(--foreground)", fontFamily: F, fontSize: "14px", outline: "none", cursor: "pointer" }}>
-                          <option value="saudi">سعودي</option>
-                          <option value="non-saudi">غير سعودي</option>
-                        </select>
-                      </td>
-                      <td style={{ padding: "6px 6px" }}>
-                        <input type="number" min="1" value={r.years} onChange={e => updRow(r.id, "years", e.target.value)} placeholder="1"
-                          style={{ width: "55px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "6px", padding: "3px 6px", color: "var(--foreground)", fontFamily: F, fontSize: "14px", outline: "none", direction: "ltr" }} />
-                      </td>
-                      <td style={{ padding: "6px 6px" }}>
-                        <input type="number" min="0" value={r.basic} onChange={e => updRow(r.id, "basic", e.target.value)} placeholder="0"
-                          style={{ width: "80px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "6px", padding: "3px 6px", color: "var(--foreground)", fontFamily: F, fontSize: "14px", outline: "none", direction: "ltr" }} />
-                      </td>
-                      <td style={{ padding: "6px 6px" }}>
-                        <input type="number" min="0" value={r.housing} onChange={e => updRow(r.id, "housing", e.target.value)} placeholder="0"
-                          style={{ width: "80px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "6px", padding: "3px 6px", color: "var(--foreground)", fontFamily: F, fontSize: "14px", outline: "none", direction: "ltr" }} />
-                      </td>
-                      <td style={{ padding: "6px 6px" }}>
-                        <input type="number" min="0" value={r.health} onChange={e => updRow(r.id, "health", e.target.value)} placeholder="0"
-                          style={{ width: "70px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "6px", padding: "3px 6px", color: "var(--foreground)", fontFamily: F, fontSize: "14px", outline: "none", direction: "ltr" }} />
-                      </td>
-                      <td style={{ padding: "6px 10px", fontFamily: FS, fontSize: "0.9375rem", fontWeight: 700, color: "var(--primary)" }}>{fmt(res.total)} ر.س</td>
-                      <td style={{ padding: "6px 6px" }}>
-                        <button onClick={() => removeRow(r.id)} style={{ background: `${"var(--danger-strong)"}20`, color: "var(--danger-strong)", border: "none", borderRadius: "6px", padding: "3px 7px", cursor: "pointer", fontSize: "14px" }}>✕</button>
-                      </td>
-                    </tr>
-                  ))}
-                  <tr style={{ background: "var(--secondary)", borderTop: `2px solid ${"var(--primary)"}40` }}>
-                    <td colSpan={7} style={{ padding: "8px 10px", fontFamily: F, fontSize: "0.9375rem", fontWeight: 700, color: "var(--foreground)" }}>الإجمالي الشهري</td>
-                    <td style={{ padding: "8px 10px", fontFamily: FS, fontSize: "0.8rem", fontWeight: 900, color: "var(--primary)" }}>{fmt(tableTotal)} ر.س</td>
-                    <td />
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <button onClick={addRow} className="flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all"
-              style={{ fontFamily: F, background: `${"oklch(0.52 0.15 55)"}15`, color: "var(--accent)", border: `1px dashed ${"oklch(0.52 0.15 55)"}50` }}>
-              <Plus size={13} /> إضافة موظف
-            </button>
-            <button onClick={exportTable} className="flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2"
-              style={{ fontFamily: F, background: "var(--success-strong)", color: "white" }}>
-              <Download size={13} /> تصدير Excel
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Comparison Tab: Saudi vs Non-Saudi ────────────────────────────────────────────────────────────────────────────────────────
 function ComparisonCalc() {
   const [basic, setBasic] = useState(0);
   const [housing, setHousing] = useState(0);
@@ -1286,205 +889,6 @@ function ComparisonCalc() {
   );
 }
 
-// ─── Turnover Cost Tab ────────────────────────────────────────────────────────
-function TurnoverCalc() {
-  const [basic, setBasic] = useState(0);
-  const [housing, setHousing] = useState(0);
-  const [years, setYears] = useState(1);
-  const [recruitCost, setRecruitCost] = useState(0);
-  const [trainingCost, setTrainingCost] = useState(0);
-  const [lowProdMonths, setLowProdMonths] = useState(3);
-  const [lowProdPct, setLowProdPct] = useState(50);
-
-  const gross = basic + housing;
-  const annualSalary = gross * 12;
-  const eos = years <= 5 ? basic * 0.5 * years : (basic * 0.5 * 5) + (basic * (years - 5));
-  const lowProdCost = gross * lowProdMonths * (lowProdPct / 100);
-  const totalTurnover = eos + recruitCost + trainingCost + lowProdCost;
-  const pctOfAnnual = annualSalary > 0 ? (totalTurnover / annualSalary * 100) : 0;
-
-  function exportTurnoverExcel() {
-    const wb = XLSX.utils.book_new();
-    const rows: (string | number)[][] = [
-      ["حاسبة تكلفة الاستبدال (Turnover Cost)"],
-      [],
-      ["البند", "المبلغ (ر.س)", "الملاحظة"],
-      ["الراتب الأساسي", basic, ""],
-      ["بدل السكن", housing, ""],
-      ["إجمالي الراتب الشهري", gross, ""],
-      ["الراتب السنوي", annualSalary, ""],
-      ["سنوات الخدمة", years, ""],
-      [],
-      ["مكوّنات تكلفة الاستبدال"],
-      ["مكافأة نهاية الخدمة", eos, years <= 5 ? "نصف راتب/سنة (≤5 سنوات)" : "راتب كامل/سنة (>5 سنوات)"],
-      ["تكلفة التوظيف الجديد", recruitCost, "إعلانات + مقابلات + وكالات"],
-      ["تكلفة التدريب والتأهيل", trainingCost, "برامج التدريب الأولي"],
-      ["تكلفة الإنتاجية المنخفضة", lowProdCost, `${lowProdMonths} شهر × ${lowProdPct}% من الراتب`],
-      [],
-      ["إجمالي تكلفة الاستبدال", totalTurnover, ""],
-      ["نسبة من الراتب السنوي", `${pctOfAnnual.toFixed(1)}%`, "معيار SHRM: 50-200%"],
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws["!cols"] = [{ wch: 36 }, { wch: 22 }, { wch: 40 }];
-    XLSX.utils.book_append_sheet(wb, ws, "تكلفة الاستبدال");
-    XLSX.writeFile(wb, "turnover-cost.xlsx");
-  }
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div className="rounded-2xl p-4" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-        <SectionHeader label="بيانات الموظف المغادر" color={"var(--danger-strong)"} />
-        {[
-          { label: "الراتب الأساسي", val: basic, set: setBasic },
-          { label: "بدل السكن", val: housing, set: setHousing },
-        ].map(({ label, val, set: setter }) => (
-          <div key={label} className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>{label}</p>
-            <div className="flex items-center gap-1.5">
-              <input type="number" min="0" value={val || ""} onChange={ev => setter(num(ev.target.value))} placeholder="0"
-                style={{ width: "110px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "8px", padding: "7px 10px", color: "var(--foreground)", fontFamily: F, outline: "none", direction: "ltr", fontSize: "0.9375rem" }} />
-              <span className="text-xs w-6" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>ر.س</span>
-            </div>
-          </div>
-        ))}
-        <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-          <div>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>سنوات الخدمة</p>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>تؤثر على مكافأة نهاية الخدمة</p>
-          </div>
-          <input type="number" min="1" value={years || ""} onChange={ev => setYears(num(ev.target.value) || 1)} placeholder="1"
-            style={{ width: "110px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "8px", padding: "7px 10px", color: "var(--foreground)", fontFamily: F, outline: "none", direction: "ltr", fontSize: "0.9375rem" }} />
-        </div>
-        <SectionHeader label="تكاليف الاستبدال" color={"oklch(0.52 0.15 55)"} />
-        <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-          <div>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>تكلفة التوظيف الجديد</p>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>إعلانات + مقابلات + وكالات توظيف</p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <input type="number" min="0" value={recruitCost || ""} onChange={ev => setRecruitCost(num(ev.target.value))} placeholder="0"
-              style={{ width: "110px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "8px", padding: "7px 10px", color: "var(--foreground)", fontFamily: F, outline: "none", direction: "ltr", fontSize: "0.9375rem" }} />
-            <span className="text-xs w-6" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>ر.س</span>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-          <div>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>تكلفة التدريب والتأهيل</p>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>برامج التدريب الأولي للموظف الجديد</p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <input type="number" min="0" value={trainingCost || ""} onChange={ev => setTrainingCost(num(ev.target.value))} placeholder="0"
-              style={{ width: "110px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "8px", padding: "7px 10px", color: "var(--foreground)", fontFamily: F, outline: "none", direction: "ltr", fontSize: "0.9375rem" }} />
-            <span className="text-xs w-6" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>ر.س</span>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-          <div>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>فترة الإنتاجية المنخفضة (شهور)</p>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>حتى يصل الموظف الجديد للكفاءة الكاملة</p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <input type="number" min="1" max="12" value={lowProdMonths || ""} onChange={ev => setLowProdMonths(num(ev.target.value) || 1)} placeholder="3"
-              style={{ width: "60px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "8px", padding: "7px 10px", color: "var(--foreground)", fontFamily: F, outline: "none", direction: "ltr", fontSize: "0.9375rem" }} />
-            <span className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>شهر</span>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-          <div>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>نسبة الإنتاجية خلال الفترة</p>
-            <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>كم يُنجز الموظف الجديد من العمل الكامل؟</p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <input type="number" min="0" max="100" value={lowProdPct || ""} onChange={ev => setLowProdPct(num(ev.target.value))} placeholder="50"
-              style={{ width: "60px", background: "var(--secondary)", border: `1px solid ${"var(--border)"}`, borderRadius: "8px", padding: "7px 10px", color: "var(--foreground)", fontFamily: F, outline: "none", direction: "ltr", fontSize: "0.9375rem" }} />
-            <span className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>%</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          {[
-            { label: "مكافأة نهاية الخدمة", val: eos, color: "var(--danger-strong)" },
-            { label: "تكلفة التوظيف", val: recruitCost, color: "var(--accent)" },
-            { label: "تكلفة التدريب", val: trainingCost, color: "var(--info-strong)" },
-            { label: "إنتاجية منخفضة", val: lowProdCost, color: "var(--primary)" },
-          ].map(({ label, val, color }) => (
-            <div key={label} className="rounded-xl p-3 text-center" style={{ background: "var(--card)", border: `1px solid ${color}40` }}>
-              <p className="text-lg font-black" style={{ fontFamily: FS, color }}>{fmt(val)}</p>
-              <p className="text-xs mt-0.5" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>{label} ر.س</p>
-            </div>
-          ))}
-        </div>
-        <div className="rounded-xl p-4" style={{ background: `${"var(--danger-strong)"}15`, border: `1px solid ${"var(--danger-strong)"}50` }}>
-          <div className="flex justify-between items-center">
-            <span className="text-xs font-bold" style={{ fontFamily: F, color: "var(--foreground)" }}>إجمالي تكلفة الاستبدال</span>
-            <span className="text-2xl font-black" style={{ fontFamily: FS, color: "var(--danger-strong)" }}>{fmt(totalTurnover)} ر.س</span>
-          </div>
-          {annualSalary > 0 && (
-            <div className="flex justify-between items-center mt-2">
-              <span className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>نسبة من الراتب السنوي</span>
-              <span className="text-sm font-bold" style={{ fontFamily: F, color: pctOfAnnual > 150 ? "var(--danger-strong)" : pctOfAnnual > 75 ? "oklch(0.52 0.15 55)" : "var(--success-strong)" }}>
-                {fmtD(pctOfAnnual)}%
-              </span>
-            </div>
-          )}
-          <p className="text-xs mt-2 leading-relaxed" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>
-            وفق معايير SHRM: تكلفة الاستبدال تتراوح بين 50-200% من الراتب السنوي
-          </p>
-        </div>
-        <div className="rounded-xl p-4" style={{ background: "var(--card)", border: `1px solid ${"var(--border)"}` }}>
-          <SectionHeader label="تفصيل التكاليف" color={"oklch(0.52 0.15 55)"} />
-          {[
-            { label: "مكافأة نهاية الخدمة", val: eos, hint: years <= 5 ? "نصف راتب/سنة" : "راتب كامل/سنة", color: "var(--danger-strong)" },
-            { label: "تكلفة التوظيف الجديد", val: recruitCost, color: "var(--accent)" },
-            { label: "تكلفة التدريب والتأهيل", val: trainingCost, color: "var(--info-strong)" },
-            { label: "تكلفة الإنتاجية المنخفضة", val: lowProdCost, hint: `${lowProdMonths} شهر × ${lowProdPct}% من الراتب`, color: "var(--primary)" },
-          ].map(({ label, val, hint, color }) => (
-            <div key={label} className="flex items-start justify-between py-1.5" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-              <div>
-                <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>{label}</p>
-                {hint && <p className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>{hint}</p>}
-              </div>
-              <span className="text-xs font-bold" style={{ fontFamily: F, color }}>{fmt(val)} ر.س</span>
-            </div>
-          ))}
-          <div className="flex justify-between items-center pt-2">
-            <span className="text-xs font-bold" style={{ fontFamily: F, color: "var(--foreground)" }}>الإجمالي</span>
-            <span className="text-sm font-black" style={{ fontFamily: FS, color: "var(--danger-strong)" }}>{fmt(totalTurnover)} ر.س</span>
-          </div>
-        </div>
-        <div className="rounded-xl p-4" style={{ background: "var(--secondary)", border: `1px solid ${"var(--border)"}` }}>
-          <p className="text-base font-bold mb-3" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>معيار SHRM للمقارنة</p>
-          {[
-            { label: "وظائف منخفضة المهارة", pct: "50%", color: "var(--success-strong)" },
-            { label: "وظائف متوسطة المهارة", pct: "75-100%", color: "var(--accent)" },
-            { label: "وظائف عالية المهارة / قيادية", pct: "100-200%", color: "var(--danger-strong)" },
-          ].map(({ label, pct, color }) => (
-            <div key={label} className="flex justify-between items-center py-1" style={{ borderBottom: `1px solid ${"var(--border)"}` }}>
-              <span className="text-xs" style={{ fontFamily: F, color: "var(--muted-foreground)" }}>{label}</span>
-              <span className="text-xs font-bold" style={{ fontFamily: F, color }}>{pct} من الراتب السنوي</span>
-            </div>
-          ))}
-          {annualSalary > 0 && (
-            <div className="mt-2 p-2 rounded-lg" style={{ background: `${"var(--primary)"}15` }}>
-              <p className="text-xs font-bold text-center" style={{ fontFamily: F, color: "var(--primary)" }}>
-                نطاق التكلفة المتوقع: {fmt(annualSalary * 0.5)} — {fmt(annualSalary * 2)} ر.س
-              </p>
-            </div>
-          )}
-        </div>
-        <button onClick={exportTurnoverExcel}
-          className="w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2"
-          style={{ fontFamily: F, background: "var(--success-strong)", color: "white" }}>
-          <Download size={13} /> تصدير تقرير الاستبدال Excel
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ─── Mode Selection Card ─────────────────────────────────────────────────────
 const MODES = [
   {
     key: "single" as const,
@@ -1542,13 +946,11 @@ const MODES = [
   },
 ];
 
-// ─── Main ─────────────────────────────────────────────────────────────────────
 export default function EmployeeCostPage() {
   const [, navigate] = useLocation();
   const { t } = useLang();
   const [tab, setTab] = useState<"single" | "dept" | "compare" | null>(null);
 
-  // ── Landing: mode selection ──
   if (!tab) {
     return (
       <div style={{ minHeight: "100vh", background: "var(--background)", fontFamily: F }} dir="rtl">
@@ -1625,7 +1027,7 @@ export default function EmployeeCostPage() {
                 <ul className="space-y-1.5 mb-5">
                   {mode.features.map(f => (
                     <li key={f} className="flex items-center gap-2 text-sm" style={{ color: "var(--muted-foreground)" }}>
-                      <span className="w-4 h-4 rounded-full flex-shrink-0 flex items-center justify-center text-white text-[9px] font-bold"
+                      <span className="w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-white text-[9px] font-bold"
                         style={{ background: mode.accent }}>✓</span>
                       {f}
                     </li>
@@ -1664,7 +1066,6 @@ export default function EmployeeCostPage() {
     );
   }
 
-  // ── Active mode ──
   return (
     <div style={{ minHeight: "100vh", background: "var(--background)" }}>
       <div className="sticky top-0 z-10 px-5 py-3 flex items-center gap-3"

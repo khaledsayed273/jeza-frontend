@@ -1,15 +1,9 @@
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLang } from "../contexts/LanguageContext";
-import { useTheme } from "../contexts/ThemeContext";
 import { useState } from "react";
 import { api } from "@/lib/api";
 
-/**
- * MUWAKABA — Letters Generator Page
- * Inputs: company name, CR number, recipient type + name, letter idea
- * Output: AI-generated draft letter
- */
 
 type RecipientType = "قطاع_خاص" | "بنك" | "جهة_حكومية";
 
@@ -23,7 +17,6 @@ export default function LettersPage() {
   const [, navigate] = useLocation();
   const { t, lang, dir } = useLang();
 
-  // Form state
   const [companyName, setCompanyName] = useState("");
   const [crNumber, setCrNumber] = useState("");
   const [recipientType, setRecipientType] = useState<RecipientType>("قطاع_خاص");
@@ -88,7 +81,7 @@ export default function LettersPage() {
         <div className="flex items-center gap-3 mb-3 max-w-5xl mx-auto">
           <button
             onClick={() => navigate("/")}
-            className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-all"
+            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all"
             style={{ background: "var(--card)", color: textSub }}
           >
             <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4" style={{ transform: dir === "rtl" ? "none" : "scaleX(-1)" }}>
